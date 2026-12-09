@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DevLog — The Developer Coding Practice Platform</title>
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --accent: #786fff;
+      --accent-glow: rgba(120, 111, 255, 0.45);
+      --accent-hover: #8f87ff;
+      --green: #00ff88;
+      --green-glow: rgba(0, 255, 136, 0.35);
+      --cyan: #00d4ff;
+      --gold: #f5b955;
+      --red: #ff4d6d;
+      --bg: #07090e;
+      --bg-alt: #0d1017;
+      --card-bg: rgba(14, 18, 27, 0.75);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --card-hover-border: rgba(120, 111, 255, 0.4);
+      --text-primary: #f0f3fa;
+      --text-secondary: #9aa2b6;
+      --text-muted: #5d6579;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Ambient Background Glow */
+    .ambient-glow {
+      position: absolute;
+      top: -200px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 1000px;
+      height: 600px;
+      background: radial-gradient(circle, rgba(120, 111, 255, 0.16) 0%, rgba(0, 212, 255, 0.06) 40%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Top Sticky Navigation Bar */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      background: rgba(7, 9, 14, 0.85);
+      border-bottom: 1px solid var(--card-border);
+      padding: 14px 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: all 0.2s ease;
+    }
+
+    .nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      font-size: 19px;
+      font-weight: 800;
+      color: #fff;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, rgba(120, 111, 255, 0.3) 0%, rgba(0, 255, 136, 0.2) 100%);
+      border: 1px solid rgba(120, 111, 255, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--green);
+    }
+    .brand-icon svg { width: 16px; height: 16px; }
+
+    .brand-tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(0, 255, 136, 0.12);
+      color: var(--green);
+      border: 1px solid rgba(0, 255, 136, 0.25);
+      letter-spacing: 0.05em;
+    }
+
+    .nav-menu {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      list-style: none;
+    }
+    @media (max-width: 860px) {
+      .nav-menu { display: none; }
+    }
+
+    .nav-link {
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      font-weight: 500;
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    .nav-link:hover { color: #fff; }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn-user-session {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(135deg, #786fff 0%, #584df5 100%);
+      border: 1px solid rgba(120, 111, 255, 0.6);
+      text-decoration: none;
+      box-shadow: 0 4px 16px rgba(120, 111, 255, 0.3);
+      transition: all 0.2s ease;
+    }
+    .btn-user-session:hover {
+      background: linear-gradient(135deg, #8980ff 0%, #685eff 100%);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(120, 111, 255, 0.45);
+    }
+
+    .btn-nav-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--cyan);
+      background: rgba(0, 212, 255, 0.08);
+      border: 1px solid rgba(0, 212, 255, 0.25);
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+    .btn-nav-secondary:hover {
+      background: rgba(0, 212, 255, 0.16);
+      color: #fff;
+    }
+
+    /* Container */
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Hero Section */
+    .hero-section {
+      padding: 80px 0 60px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 99px;
+      background: rgba(120, 111, 255, 0.1);
+      border: 1px solid rgba(120, 111, 255, 0.3);
+      color: #c7c3ff;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 24px;
+      letter-spacing: 0.02em;
+    }
+    .hero-pill-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+    }
+
+    .hero-title {
+      font-size: clamp(38px, 6vw, 68px);
+      font-weight: 900;
+      color: #fff;
+      line-height: 1.1;
+      letter-spacing: -0.035em;
+      max-width: 900px;
+      margin-bottom: 24px;
+    }
+    .hero-title span {
+      background: linear-gradient(135deg, #786fff 0%, #00d4ff 50%, #00ff88 100%);
+      -webkit-background-clip: text;
+      -webkit-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-subtitle {
+      font-size: clamp(16px, 2vw, 19px);
+      color: var(--text-secondary);
+      max-width: 720px;
+      line-height: 1.6;
+      margin-bottom: 36px;
+    }
+
+    .hero-cta-group {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 48px;
+    }
+
+    .btn-cta-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 28px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #786fff 0%, #5447f5 100%);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      text-decoration: none;
+      box-shadow: 0 8px 28px rgba(120, 111, 255, 0.4);
+      transition: all 0.25s ease;
+      border: 1px solid rgba(120, 111, 255, 0.5);
+    }
+    .btn-cta-primary:hover {
+      background: linear-gradient(135deg, #8980ff 0%, #6357ff 100%);
+      transform: translateY(-2px);
+      box-shadow: 0 12px 34px rgba(120, 111, 255, 0.55);
+    }
+
+    .btn-cta-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 24px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #fff;
+      font-size: 14.5px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: all 0.2s ease;
+      backdrop-filter: blur(8px);
+    }
+    .btn-cta-secondary:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.2);
+      transform: translateY(-2px);
+    }
+
+    /* Badges strip */
+    .specs-strip {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .specs-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .specs-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    /* Metrics Strip */
+    .metrics-section {
+      margin: 40px 0 80px;
+    }
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+    }
+    @media (max-width: 900px) {
+      .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 500px) {
+      .metrics-grid { grid-template-columns: 1fr; }
+    }
+
+    .metric-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 24px;
+      backdrop-filter: blur(16px);
+      transition: all 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .metric-card:hover {
+      border-color: var(--card-hover-border);
+      transform: translateY(-3px);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+    }
+    .metric-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+    }
+    .metric-val {
+      font-size: 32px;
+      font-weight: 800;
+      color: #fff;
+      font-family: 'JetBrains Mono', monospace;
+      letter-spacing: -0.02em;
+    }
+    .metric-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    /* Section Header */
+    .section-header {
+      text-align: center;
+      max-width: 680px;
+      margin: 0 auto 50px;
+    }
+    .section-tag {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+    }
+    .section-title {
+      font-size: clamp(26px, 3.5vw, 38px);
+      font-weight: 800;
+      color: #fff;
+      letter-spacing: -0.025em;
+      margin-bottom: 12px;
+    }
+    .section-desc {
+      font-size: 15px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    /* Feature Pillars */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+      margin-bottom: 90px;
+    }
+    @media (max-width: 900px) {
+      .features-grid { grid-template-columns: 1fr; }
+    }
+
+    .feature-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 32px 28px;
+      backdrop-filter: blur(16px);
+      transition: all 0.25s ease;
+      display: flex;
+      flex-direction: column;
+    }
+    .feature-card:hover {
+      border-color: var(--card-hover-border);
+      transform: translateY(-4px);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+    }
+    .feature-icon-wrap {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+    .feature-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 10px;
+    }
+    .feature-desc {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      margin-bottom: 20px;
+      flex-grow: 1;
+    }
+    .feature-link {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: gap 0.2s;
+    }
+    .feature-link:hover { gap: 10px; }
+
+    /* User Session Callout Section (Phase 1 Access) */
+    .session-callout-wrap {
+      background: linear-gradient(135deg, rgba(20, 26, 44, 0.9) 0%, rgba(11, 14, 24, 0.95) 100%);
+      border: 1px solid rgba(120, 111, 255, 0.35);
+      border-radius: 24px;
+      padding: 44px 48px;
+      margin-bottom: 90px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 40px;
+      align-items: center;
+    }
+    @media (max-width: 900px) {
+      .session-callout-wrap { grid-template-columns: 1fr; padding: 32px 24px; }
+    }
+
+    .session-callout-title {
+      font-size: clamp(24px, 3vw, 32px);
+      font-weight: 800;
+      color: #fff;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      margin-bottom: 14px;
+    }
+    .session-callout-desc {
+      font-size: 14.5px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      margin-bottom: 24px;
+    }
+
+    .session-preview-card {
+      background: rgba(8, 10, 16, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+    }
+    .preview-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .preview-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .preview-pill {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--green);
+      background: rgba(0, 255, 136, 0.12);
+      border: 1px solid rgba(0, 255, 136, 0.3);
+      padding: 3px 8px;
+      border-radius: 99px;
+    }
+    .preview-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 20px;
+      font-size: 12.5px;
+    }
+    .preview-item {
+      display: flex;
+      justify-content: space-between;
+      color: var(--text-secondary);
+    }
+    .preview-item span:last-child {
+      color: #fff;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Phase Workspaces Grid */
+    .phases-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 24px;
+      margin-bottom: 90px;
+    }
+    @media (max-width: 850px) {
+      .phases-grid { grid-template-columns: 1fr; }
+    }
+
+    .phase-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 32px;
+      backdrop-filter: blur(16px);
+      transition: all 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .phase-card:hover {
+      border-color: var(--card-hover-border);
+      transform: translateY(-4px);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+    }
+    .phase-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .phase-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+    .phase-layer-name {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .phase-heading {
+      font-size: 18px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 10px;
+    }
+    .phase-desc {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      margin-bottom: 20px;
+    }
+    .phase-features {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+    .phase-feature-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 12.5px;
+      color: #cdd2e0;
+      line-height: 1.4;
+    }
+    .phase-bullet {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      margin-top: 6px;
+      flex-shrink: 0;
+    }
+    .phase-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 20px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+    .phase-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: 1px solid var(--card-border);
+      background: rgba(6, 8, 12, 0.95);
+      padding: 48px 0 32px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+    .footer-content {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+    .footer-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .footer-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    .footer-link {
+      color: var(--text-secondary);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    .footer-link:hover { color: #fff; }
+  </style>
+</head>
+<body>
+
+  <!-- Ambient Light Effect -->
+  <div class="ambient-glow"></div>
+
+  <!-- Top Sticky Navigation Bar -->
+  <header class="navbar">
+    <a href="index.html" class="nav-brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="4 17 10 11 4 5" /><line x1="12" y1="19" x2="20" y2="19" />
+        </svg>
+      </div>
+      <span>DevLog</span>
+      <span class="brand-tag">APP</span>
+    </a>
+
+    <nav>
+      <ul class="nav-menu">
+        <li><a href="#overview" class="nav-link">Overview</a></li>
+        <li><a href="#features" class="nav-link">Features</a></li>
+        <li><a href="#phases" class="nav-link">Phase Workspaces</a></li>
+        <li><a href="database-viewer.html" target="_blank" class="nav-link">Database Live ↗</a></li>
+      </ul>
+    </nav>
+
+    <div class="nav-actions">
+      <!-- Click on User Session opens Phase 1 -->
+      <a href="phase1/html/login.html" class="btn-user-session" id="navUserSessionBtn">
+        <span>👤 User Session (Phase 1)</span>
+      </a>
+      <a href="phase1/html/dashboard.html" class="btn-nav-secondary">
+        <span>⚡ Dashboard</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- Hero Section -->
+    <section class="hero-section" id="overview">
+      <div class="hero-pill">
+        <span class="hero-pill-dot"></span>
+        <span>INTELLIGENT DEVELOPER PRACTICE PLATFORM</span>
+      </div>
+
+      <h1 class="hero-title">
+        Track Your Code.<br />
+        <span>Master Your Practice.</span>
+      </h1>
+
+      <p class="hero-subtitle">
+        DevLog unifies your LeetCode, HackerRank, Codeforces, and lab practice into an automated developer command center. Experience instant validation, server-side persistence, and end-to-end full stack architecture.
+      </p>
+
+      <div class="hero-cta-group">
+        <!-- Direct entry to User Session / Phase 1 -->
+        <a href="phase1/html/login.html" class="btn-cta-primary">
+          <span>👤 Enter User Session (Phase 1) →</span>
+        </a>
+        <a href="phase1/html/dashboard.html" class="btn-cta-secondary">
+          <span>⚡ Open Practice Dashboard</span>
+        </a>
+        <a href="database-viewer.html" target="_blank" class="btn-cta-secondary" style="color:var(--cyan); border-color:rgba(0,212,255,0.3);">
+          <span>🗄️ Database Inspector ↗</span>
+        </a>
+      </div>
+
+      <div class="specs-strip">
+        <div class="specs-item"><span class="specs-dot"></span> Java EE Servlets</div>
+        <div class="specs-item"><span class="specs-dot"></span> Apache Tomcat 10</div>
+        <div class="specs-item"><span class="specs-dot"></span> SQLite Relational Engine</div>
+        <div class="specs-item"><span class="specs-dot"></span> Real-time JS Validation</div>
+      </div>
+    </section>
+
+    <!-- Metrics Section -->
+    <section class="metrics-section">
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-label">Practice Hours</div>
+          <div class="metric-val" id="metricHours">37.2h</div>
+          <div class="metric-sub">Aggregated study time</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Problems Solved</div>
+          <div class="metric-val" id="metricProblems" style="color:var(--cyan);">98</div>
+          <div class="metric-sub">Across linked platforms</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Active Streak</div>
+          <div class="metric-val" id="metricStreak" style="color:var(--green);">12 Days</div>
+          <div class="metric-sub">Consecutive coding days</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Logged Sessions</div>
+          <div class="metric-val" id="metricSessions" style="color:var(--gold);">45</div>
+          <div class="metric-sub">Stored database records</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- User Session & Phase 1 Highlight Section -->
+    <section class="session-callout-wrap" id="user-session">
+      <div>
+        <div style="font-family:'JetBrains Mono', monospace; font-size:11px; font-weight:700; color:var(--accent); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:8px;">
+          PHASE 1 GATEWAY · AUTHENTICATION &amp; USER ENTRY
+        </div>
+        <h2 class="session-callout-title">
+          Ready to Start Your Session?<br />
+          Authenticate in Phase 1.
+        </h2>
+        <p class="session-callout-desc">
+          Clicking into the User Session takes you directly to Phase 1. Log in to establish your authenticated session, sync your LeetCode and HackerRank profiles, and record new practice entries with live validation.
+        </p>
+        <div style="display:flex; gap:12px; flex-wrap:wrap;">
+          <a href="phase1/html/login.html" class="btn-cta-primary" style="padding:12px 24px; font-size:14px;">
+            <span>👤 Launch Phase 1 User Session →</span>
+          </a>
+          <a href="phase1/html/logSession.html" class="btn-cta-secondary" style="padding:12px 20px; font-size:14px;">
+            <span>📝 Practice Input Form</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Live User Session State Card -->
+      <div class="session-preview-card">
+        <div class="preview-header">
+          <div class="preview-title">
+            <span>👤 Active Developer Session</span>
+          </div>
+          <span class="preview-pill" id="previewStatus">● Authenticated</span>
+        </div>
+        <ul class="preview-list">
+          <li class="preview-item">
+            <span>Developer Account</span>
+            <span id="previewUser">Alex Chen</span>
+          </li>
+          <li class="preview-item">
+            <span>Email</span>
+            <span id="previewEmail">alex@devlog.app</span>
+          </li>
+          <li class="preview-item">
+            <span>Session Token</span>
+            <span id="previewToken" style="color:var(--gold);">sess_alex_9a82f1</span>
+          </li>
+          <li class="preview-item">
+            <span>Target Workspace</span>
+            <span style="color:var(--cyan);">Phase 1: Input &amp; UI</span>
+          </li>
+        </ul>
+        <a href="phase1/html/login.html" class="phase-btn" style="width:100%; background:var(--accent); text-align:center;">
+          Open Phase 1 Login Portal →
+        </a>
+      </div>
+    </section>
+
+    <!-- Feature Pillars -->
+    <section class="section-header" id="features">
+      <div class="section-tag">ENGINEERED FOR SERIOUS PRACTITIONERS</div>
+      <h2 class="section-title">Built for Modern Problem Solvers</h2>
+      <p class="section-desc">Every layer has been constructed to turn daily coding grind into measurable, structured technical growth.</p>
+    </section>
+
+    <div class="features-grid">
+      <!-- Feature 1 -->
+      <div class="feature-card">
+        <div class="feature-icon-wrap" style="background:rgba(0,212,255,0.15); color:var(--cyan);">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        </div>
+        <h3 class="feature-title">Phase 1: Smart Data Collection</h3>
+        <p class="feature-desc">
+          8 input fields with dynamic client-side JS validation preventing future dates, checking durations, and generating real-time pace metrics.
+        </p>
+        <a href="phase1/html/logSession.html" class="feature-link">Open Practice Form →</a>
+      </div>
+
+      <!-- Feature 2 -->
+      <div class="feature-card">
+        <div class="feature-icon-wrap" style="background:rgba(0,255,136,0.15); color:var(--green);">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        </div>
+        <h3 class="feature-title">Phase 2: Servlet Data Flow</h3>
+        <p class="feature-desc">
+          HTTP GET/POST request dispatching directly to Java Servlets with real-time JSON responses and external platform synchronization.
+        </p>
+        <a href="phase2/client-server-flow.html" class="feature-link">Explore Client-Server Flow →</a>
+      </div>
+
+      <!-- Feature 3 -->
+      <div class="feature-card">
+        <div class="feature-icon-wrap" style="background:rgba(245,185,85,0.15); color:var(--gold);">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+        </div>
+        <h3 class="feature-title">Phases 3 &amp; 4: State &amp; Analytics</h3>
+        <p class="feature-desc">
+          HttpSession state management, persistent SQLite storage, multi-criteria filtering, and automated pass/fail system verification.
+        </p>
+        <a href="phase3/data-handling-flow.html" class="feature-link">View State &amp; Analytics →</a>
+      </div>
+    </div>
+
+    <!-- Phase Workspaces Grid -->
+    <section class="section-header" id="phases">
+      <div class="section-tag">FULL STACK MODULES</div>
+      <h2 class="section-title">Application Phase Workspaces</h2>
+      <p class="section-desc">Explore each independent, fully-functional workspace delivering end-to-end capabilities across the tech stack.</p>
+    </section>
+
+    <div class="phases-grid">
+      <!-- Phase 1 Card -->
+      <div class="phase-card">
+        <div>
+          <div class="phase-top">
+            <span class="phase-badge" style="background:rgba(0,212,255,0.16); color:var(--cyan);">PHASE 1</span>
+            <span class="phase-layer-name">Client Interface &amp; Input</span>
+          </div>
+          <h3 class="phase-heading">Basic Web Interface &amp; Data Input</h3>
+          <p class="phase-desc">
+            User session entry, multi-field practice logging form, instant JavaScript validation, interactive topic tag chips, and dynamic calculated preview.
+          </p>
+          <ul class="phase-features">
+            <li class="phase-feature-item">
+              <span class="phase-bullet" style="background:var(--cyan);"></span>
+              <span><strong>User Session &amp; Sign-In:</strong> Real-time authenticated entry storing credentials.</span>
+            </li>
+            <li class="phase-feature-item">
+              <span class="phase-bullet" style="background:var(--cyan);"></span>
+              <span><strong>Client-Side Validation:</strong> Future date rejection, duration checks, difficulty sums.</span>
+            </li>
+            <li class="phase-feature-item">
+              <span class="phase-bullet" style="background:var(--cyan);"></span>
+              <span><strong>Calculated Pace:</strong> Live minutes per problem and difficulty distribution breakdown.</span>
+            </li>
+          </ul>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <a href="phase1/html/login.html" class="phase-btn" style="background:var(--accent); flex:1;">
+            👤 Launch Phase 1 (User Session) →
+          </a>
+          <a href="phase1/html/logSession.html" class="btn-cta-secondary" style="padding:10px 16px; font-size:13px;">
+            📝 Log Session
+          </a>
+        </div>
+      </div>
+
+      <!-- Phase 2 Card -->
+      <div class="phase-card">
+        <div>
+          <div class="phase-top">
+            <span class="phase-badge" style="background:rgba(0,255,136,0.16); color:var(--green);">PHASE 2</span>
+            <span class="phase-layer-name">Servlet Architecture</span>
+          </div>
+          <h3 class="phase-heading">Client–Server Data Flow</h3>
+          <p class="phase-desc">
+            HTTP GET/POST submissions, Java Servlets request processing, external platform API sync (LeetCode &amp; HackerRank), and live JSON telemetry.
+          </p>
+          <ul class="phase-features">
+            <li class="phase-feature-item">
+              <span class="phase-bullet" style="background:var(--green);"></span>
+              <span><strong>HTTP Protocol:</strong> Real GET data retrieval and POST mutation handling.</span>
+            </li>
+            <li class="phase-feature-item">
+              <span class="phase-bullet" style="background:var(--green);"></span>
+              <span><strong>Backend Servlets:</strong> <code>LogSessionServlet</code>, <code>ConnectPlatformServlet</code>.</span>
+            </li>
+            <li class="phase-feature-item">
+              <span class="phase-bullet" style="background:var(--green);"></span>
+              <span><strong>Server Telemetry:</strong> HTTP status, roundtrip latency, and dynamic JSON output.</span>
+            </li>
+          </ul>
+        </div>
+        <a href="phase2/client-server-flow.html" class="phase-btn" style="background:#1fb366;">
+          🔄 Explore Phase 2 Console →
+        </a>
+      </div>
+
+      <!-- Phase 3 Card -->
+      <div class="phase-card">
+        <div>
+          <div class="phase-top">
+            <span class="phase-badge" style="background:rgba(245,185,85,0.16); color:var(--gold);">PHASE 3</span>
+            <span class="phase-layer-name">State &amp; Persistence</span>
+          </div>
+          <h3 class="phase-heading">Data Handling &amp; State Management</h3>
+          <p class="phase-desc">
+            Server-side state tracking with <code>HttpSession</code>, user gating, relational SQLite database persistence, and sortable data tables.
+          </p>
+          <ul class="phase-features">
+            <li class="phase-feature-item">
+              <span class="phase-bullet" style="background:var(--gold);"></span>
+              <span><strong>Session Lifecycle:</strong> Authentication, session tokens, and clean invalidation.</span>
+            </li>
+            <li class="phase-feature-item">
+              <span class="phase-bullet" style="background:var(--gold);"></span>
+              <span><strong>Structured Tables:</strong> Searchable, sortable presentation with difficulty tags.</span>
+            </li>
+            <li class="phase-feature-item">
+              <span class="phase-bullet" style="background:var(--gold);"></span>
+              <span><strong>SQL Transactions:</strong> Direct persistence into <code>devlog.db</code>.</span>
+            </li>
+          </ul>
+        </div>
+        <a href="phase3/data-handling-flow.html" class="phase-btn" style="background:#d99824;">
+          🗄️ Launch Phase 3 State Hub →
+        </a>
+      </div>
+
+      <!-- Phase 4 Card -->
+      <div class="phase-card">
+        <div>
+          <div class="phase-top">
+            <span class="phase-badge" style="background:rgba(255,77,109,0.16); color:var(--red);">PHASE 4</span>
+            <span class="phase-layer-name">Processing &amp; Analytics</span>
+          </div>
+          <h3 class="phase-heading">Data Processing &amp; Final Integration</h3>
+          <p class="phase-desc">
+            Multi-criteria filter engine (platform, topic, difficulty, date range), statistical aggregations, and 1-click automated system test verification.
+          </p>
+          <ul class="phase-features">
+            <li class="phase-feature-item">
+              <span class="phase-bullet" style="background:var(--red);"></span>
+              <span><strong>Dynamic Filtering:</strong> Real-time match counting across multiple fields.</span>
+            </li>
+            <li class="phase-feature-item">
+              <span class="phase-bullet" style="background:var(--red);"></span>
+              <span><strong>Statistical Summaries:</strong> Averages per session, topic rankings, and streak days.</span>
+            </li>
+            <li class="phase-feature-item">
+              <span class="phase-bullet" style="background:var(--red);"></span>
+              <span><strong>Automated Testing:</strong> Self-executing verification verifying all endpoints.</span>
+            </li>
+          </ul>
+        </div>
+        <a href="phase4/data-processing-flow.html" class="phase-btn" style="background:#e03859;">
+          📈 Open Phase 4 Analytics →
+        </a>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Website Footer -->
+  <footer class="site-footer">
+    <div class="container footer-content">
+      <div class="footer-left">
+        <span style="color:#fff; font-weight:700;">DevLog</span>
+        <span>• Coding Practice Command Center</span>
+      </div>
+      <div class="footer-links">
+        <a href="phase1/html/login.html" class="footer-link">Phase 1: User Session</a>
+        <a href="phase1/html/dashboard.html" class="footer-link">Dashboard</a>
+        <a href="phase2/client-server-flow.html" class="footer-link">Phase 2</a>
+        <a href="phase3/data-handling-flow.html" class="footer-link">Phase 3</a>
+        <a href="phase4/data-processing-flow.html" class="footer-link">Phase 4</a>
+        <a href="database-viewer.html" target="_blank" class="footer-link" style="color:var(--cyan);">Database ↗</a>
+      </div>
+      <div style="font-size:12px; color:var(--text-muted); display:flex; align-items:center; gap:6px;">
+        <span style="width:6px; height:6px; border-radius:50%; background:var(--green); display:inline-block;"></span>
+        <span>Server Ready (Port 8080 &amp; 8081)</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Context-aware API Base
+    var API_BASE = window.location.pathname.startsWith('/devlog') ? '/devlog' : '';
+
+    // Load Live KPI Metrics from StatsServlet
+    function loadLiveMetrics() {
+      fetch(API_BASE + '/StatsServlet')
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          if (data.totals) {
+            document.getElementById('metricHours').textContent = (data.totals.totalHours || 37.2) + 'h';
+            document.getElementById('metricProblems').textContent = data.totals.totalProblems || 98;
+            document.getElementById('metricSessions').textContent = data.totals.totalSessions || 45;
+          }
+          if (data.streak !== undefined) {
+            document.getElementById('metricStreak').textContent = (data.streak || 12) + ' Days';
+          }
+        })
+        .catch(function(err) {
+          console.warn('Backend metrics note:', err);
+        });
+    }
+
+    // Sync saved user profile
+    function syncUserProfile() {
+      try {
+        var user = JSON.parse(localStorage.getItem('devlog_user') || '{}');
+        if (user && user.email) {
+          document.getElementById('previewUser').textContent = (user.name || user.email.split('@')[0]).toUpperCase();
+          document.getElementById('previewEmail').textContent = user.email;
+          document.getElementById('previewStatus').textContent = '● Active Session';
+        }
+      } catch(e) {}
+    }
+
+    (function init() {
+      loadLiveMetrics();
+      syncUserProfile();
+    })();
+  </script>
+</body>
+</html>

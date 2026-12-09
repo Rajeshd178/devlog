@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="en" data-phase="1">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DevLog — Practice Command Center</title>
+  <link rel="manifest" href="../../assets/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="../../assets/icon.svg" />
+  <link rel="apple-touch-icon" href="../../assets/icon-192.png" />
+  <meta name="theme-color" content="#786fff" />
+  <link rel="stylesheet" href="../css/tokens.css" />
+  <link rel="stylesheet" href="../css/base.css" />
+  <link rel="stylesheet" href="../css/components.css" />
+  <link rel="stylesheet" href="../css/pages.css" />
+  <link rel="stylesheet" href="../css/app.css" />
+  <style>
+    /* Pro UI Enhancements & Glassmorphic Components */
+    .pro-toolbar {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      margin-bottom: 24px; padding: 14px 20px;
+      background: linear-gradient(90deg, rgba(120, 111, 255, 0.08) 0%, rgba(0, 255, 136, 0.04) 100%);
+      border: 1px solid rgba(120, 111, 255, 0.22); border-radius: 16px; backdrop-filter: blur(16px);
+    }
+    .pro-toolbar-left, .pro-toolbar-right { display: flex; align-items: center; gap: 10px; }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+      border-radius: 9999px; font-size: 11px; font-weight: 600;
+      background: rgba(0, 255, 136, 0.12); color: #00ff88; border: 1px solid rgba(0, 255, 136, 0.25);
+    }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #00ff88; box-shadow: 0 0 8px #00ff88; }
+    .xp-banner {
+      display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 20px;
+      padding: 20px 24px; margin-bottom: 28px;
+      background: linear-gradient(135deg, rgba(24, 28, 48, 0.85) 0%, rgba(12, 14, 24, 0.95) 100%);
+      border: 1px solid rgba(120, 111, 255, 0.28); border-radius: 18px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+    .xp-avatar-wrap {
+      position: relative; width: 56px; height: 56px; border-radius: 12px;
+      background: linear-gradient(135deg, #786fff, #00d4ff);
+      display: flex; align-items: center; justify-content: center; font-size: 24px;
+      box-shadow: 0 0 20px rgba(120, 111, 255, 0.4);
+    }
+    .xp-level-badge {
+      position: absolute; bottom: -6px; right: -6px; background: #080a0f;
+      border: 1px solid #00ff88; color: #00ff88; font-size: 10px; font-weight: 700;
+      padding: 1px 6px; border-radius: 10px; box-shadow: 0 0 6px rgba(0, 255, 136, 0.4);
+    }
+    .xp-meta-title { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; color: #fff; margin-bottom: 6px; }
+    .xp-rank-tag { font-size: 11px; padding: 2px 8px; border-radius: 4px; background: rgba(120, 111, 255, 0.2); color: #9d96ff; border: 1px solid rgba(120, 111, 255, 0.35); }
+    .xp-progress-bar-wrap { width: 100%; height: 10px; background: rgba(255, 255, 255, 0.08); border-radius: 9999px; overflow: hidden; position: relative; }
+    .xp-progress-fill { height: 100%; border-radius: 9999px; background: linear-gradient(90deg, #786fff 0%, #00ff88 100%); width: 0%; transition: width 1.2s cubic-bezier(0.16, 1, 0.3, 1); box-shadow: 0 0 12px rgba(0, 255, 136, 0.5); }
+    .xp-stats-text { font-size: 12px; color: #9ba3c0; display: flex; justify-content: space-between; margin-top: 6px; }
+    .badge-shelf { display: flex; gap: 10px; align-items: center; }
+    .badge-item {
+      display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); font-size: 20px;
+      transition: all 200ms ease; cursor: pointer;
+    }
+    .badge-item.unlocked { background: rgba(120, 111, 255, 0.15); border-color: rgba(120, 111, 255, 0.4); box-shadow: 0 0 15px rgba(120, 111, 255, 0.2); }
+    .badge-item.locked { filter: grayscale(1); opacity: 0.35; }
+    .badge-item:hover { transform: translateY(-2px) scale(1.05); }
+    .dashboard-pro-grid { display: grid; grid-template-columns: 1fr 380px; gap: 28px; margin-bottom: 28px; }
+    @media (max-width: 1024px) { .dashboard-pro-grid { grid-template-columns: 1fr; } }
+    .practice-timer-card {
+      background: linear-gradient(145deg, rgba(20, 24, 38, 0.9) 0%, rgba(10, 12, 20, 0.95) 100%);
+      border: 1px solid rgba(120, 111, 255, 0.25); border-radius: 18px; padding: 24px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5); position: relative; overflow: hidden;
+    }
+    .timer-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .timer-mode-tabs { display: flex; background: rgba(255, 255, 255, 0.05); padding: 3px; border-radius: 8px; gap: 2px; }
+    .timer-mode-btn { background: transparent; border: none; color: #5e6680; font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 6px; cursor: pointer; }
+    .timer-mode-btn.active { background: #786fff; color: #fff; box-shadow: 0 0 10px rgba(120, 111, 255, 0.4); }
+    .timer-display { font-family: 'JetBrains Mono', monospace; font-size: 44px; font-weight: 700; text-align: center; color: #fff; letter-spacing: 2px; margin: 14px 0; text-shadow: 0 0 20px rgba(120, 111, 255, 0.35); }
+    .timer-controls { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 18px; }
+    .timer-btn-primary { background: #00ff88; color: #080a0f; font-weight: 700; font-size: 14px; padding: 10px 22px; border-radius: 8px; border: none; cursor: pointer; box-shadow: 0 0 18px rgba(0, 255, 136, 0.35); }
+    .timer-btn-primary:hover { background: #33ff9e; transform: translateY(-1px); }
+    .timer-btn-secondary { background: rgba(255, 255, 255, 0.08); color: #fff; border: 1px solid rgba(255, 255, 255, 0.12); padding: 10px 16px; border-radius: 8px; cursor: pointer; }
+    .timer-quick-fields { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.06); }
+    .analytics-card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 28px; }
+    @media (max-width: 768px) { .analytics-card-grid { grid-template-columns: 1fr; } }
+    .donut-chart-card { background: rgba(15, 18, 28, 0.88); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 18px; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+    .donut-content { display: flex; align-items: center; justify-content: space-around; gap: 20px; }
+    .donut-svg-wrap { width: 110px; height: 110px; }
+    .donut-legend { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .donut-legend-row { display: flex; align-items: center; justify-content: space-between; font-size: 12px; }
+    .donut-legend-label { display: flex; align-items: center; gap: 6px; color: #9ba3c0; }
+    .donut-legend-val { font-weight: 700; color: #fff; }
+    .scratchpad-textarea { width: 100%; height: 85px; background: rgba(8, 10, 20, 0.8); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; padding: 10px 14px; font-size: 12px; color: #e8eaf6; resize: vertical; outline: none; }
+    .scratchpad-textarea:focus { border-color: #786fff; }
+    .mobile-nav-bar { display: none; position: fixed; bottom: 0; left: 0; right: 0; height: 68px; background: rgba(13, 16, 26, 0.94); backdrop-filter: blur(24px); border-top: 1px solid rgba(255, 255, 255, 0.12); z-index: 999; padding: 0 12px; padding-bottom: env(safe-area-inset-bottom, 0px); }
+    @media (max-width: 768px) { .mobile-nav-bar { display: flex; align-items: center; justify-content: space-around; } .app-main { padding-bottom: 90px; } }
+    .mobile-nav-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: #6b7185; text-decoration: none; font-size: 10px; font-weight: 600; padding: 6px 12px; border-radius: 8px; }
+    .mobile-nav-item svg { width: 20px; height: 20px; stroke-width: 2; }
+    .mobile-nav-item.active { color: #00ff88; }
+    .mobile-nav-item.active svg { color: #00ff88; filter: drop-shadow(0 0 6px rgba(0, 255, 136, 0.6)); }
+    .mobile-nav-item.highlight { background: #786fff; color: #fff; border-radius: 50%; width: 46px; height: 46px; margin-top: -16px; box-shadow: 0 0 18px rgba(120, 111, 255, 0.5); border: 3px solid #080a0f; }
+    .mobile-nav-item.highlight svg { width: 22px; height: 22px; color: #fff; }
+
+    /* App-Level Polish & Palette */
+    .app-window-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 24px; background: rgba(8, 10, 15, 0.95); border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12px; color: #9ba3c0; backdrop-filter: blur(20px); position: sticky; top: 0; z-index: 1000;
+    }
+    .window-controls { display: flex; align-items: center; gap: 8px; }
+    .window-dot { width: 11px; height: 11px; border-radius: 50%; }
+    .dot-red { background: #ff5f56; }
+    .dot-yellow { background: #ffbd2e; }
+    .dot-green { background: #27c93f; }
+    .app-status-badge {
+      display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px;
+      border-radius: 99px; font-weight: 600; font-size: 11px;
+      background: rgba(0, 255, 136, 0.12); color: #00ff88; border: 1px solid rgba(0, 255, 136, 0.25);
+    }
+    .app-status-dot { width: 7px; height: 7px; border-radius: 50%; background: #00ff88; box-shadow: 0 0 8px #00ff88; }
+    .app-quick-actions { display: flex; align-items: center; gap: 10px; }
+    .quick-btn {
+      background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #e8eaf6; padding: 5px 12px; border-radius: 8px; font-size: 11px; font-weight: 600;
+      cursor: pointer; transition: all 180ms ease; display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+    }
+    .quick-btn:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(120, 111, 255, 0.4); transform: translateY(-1px); }
+    .quick-btn.active { background: #786fff; color: #fff; box-shadow: 0 0 14px rgba(120, 111, 255, 0.4); }
+
+    /* Command Palette Overlay */
+    .palette-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(14px); z-index: 9999; align-items: flex-start; justify-content: center; padding-top: 10vh;
+    }
+    .palette-box {
+      background: #121624; border: 1px solid rgba(120, 111, 255, 0.35); border-radius: 16px;
+      max-width: 600px; width: 100%; box-shadow: 0 25px 60px rgba(0,0,0,0.8); overflow: hidden;
+    }
+    .palette-search-wrap { display: flex; align-items: center; padding: 14px 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); gap: 12px; }
+    .palette-input { width: 100%; background: transparent; border: none; color: #fff; font-size: 15px; outline: none; }
+    .palette-results { max-height: 340px; overflow-y: auto; padding: 8px; }
+    .palette-item {
+      display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-radius: 8px;
+      color: #e8eaf6; font-size: 13px; cursor: pointer; text-decoration: none;
+    }
+    .palette-item:hover, .palette-item.active { background: rgba(120, 111, 255, 0.2); color: #fff; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- Header -->
+    <header class="app-header">
+      <a href="../../index.html" class="app-logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="4 17 10 11 4 5" /><line x1="12" y1="19" x2="20" y2="19" />
+        </svg>
+        DevLog <span style="font-size:10px; font-weight:700; color:#00ff88; background:rgba(0,255,136,0.12); padding:2px 6px; border-radius:4px; margin-left:4px; border:1px solid rgba(0,255,136,0.25);">WEB APP</span>
+      </a>
+      <nav class="app-nav">
+        <a href="../../index.html" class="app-nav-link">Front Entry</a>
+        <a href="logSession.html" class="app-nav-link">Phase 1: Input</a>
+        <a href="../../phase2/client-server-flow.html" class="app-nav-link" style="color: #3dd68c; font-weight: 600;">Phase 2: Flow</a>
+        <a href="../../phase3/data-handling-flow.html" class="app-nav-link" style="color: #f5b955; font-weight: 600;">Phase 3: State</a>
+        <a href="../../phase4/data-processing-flow.html" class="app-nav-link" style="color: #f06d6d; font-weight: 600;">Phase 4: Analytics</a>
+        <a href="../../database-viewer.html" target="_blank" class="app-nav-link" style="color: #00d4ff; font-weight: 600;">🗄️ Live DB ↗</a>
+        <a href="login.html" id="logoutBtn" class="app-nav-link" style="color: var(--text-tertiary);">Logout</a>
+      </nav>
+    </header>
+
+    <main class="app-main">
+      <!-- Pro Toolbar -->
+      <div class="pro-toolbar">
+        <div class="pro-toolbar-left">
+          <div class="status-pill">
+            <span class="status-dot"></span>
+            <span id="dbStatusText">SQLite Live Sync Active</span>
+          </div>
+          <span style="font-size:12px; color:var(--text-tertiary);">Real-time practice tracking engine</span>
+        </div>
+        <div class="pro-toolbar-right">
+          <button id="btnSeedDemo" class="btn btn-primary btn-sm" title="Quickly load rich practice history to see full charts & streaks">
+            ⚡ Quick Demo Data
+          </button>
+          <button id="btnExportData" class="btn btn-secondary btn-sm" title="Export sessions backup">
+            📥 Export JSON
+          </button>
+          <button id="btnClearData" class="btn btn-ghost btn-sm" style="color:#ff4d6d;" title="Clear local practice records">
+            🗑️ Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Gamification XP Banner -->
+      <div class="xp-banner">
+        <div class="xp-avatar-wrap">
+          <span id="xpAvatarIcon">👨‍💻</span>
+          <span class="xp-level-badge" id="xpLevelBadge">LVL 1</span>
+        </div>
+        <div>
+          <div class="xp-meta-title">
+            <span id="userDisplayName">Developer</span>
+            <span class="xp-rank-tag" id="xpRankTitle">Junior Debugger</span>
+          </div>
+          <div class="xp-progress-bar-wrap">
+            <div class="xp-progress-fill" id="xpProgressFill"></div>
+          </div>
+          <div class="xp-stats-text">
+            <span id="xpCurrentText">0 XP</span>
+            <span id="xpTargetText">Next Level: 150 XP</span>
+          </div>
+        </div>
+        <div class="badge-shelf" id="badgeShelf">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Top Pro Split Layout: KPI & Donut Chart + Live Practice Timer -->
+      <div class="dashboard-pro-grid">
+        <!-- Left: Metrics & Visual Charts -->
+        <div>
+          <!-- KPI Strip -->
+          <div class="kpi-strip">
+            <div class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-label">Total Hours</span>
+                <div class="kpi-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10" />
+                    <polyline points="12 6 12 12 16 14" />
+                  </svg>
+                </div>
+              </div>
+              <div class="kpi-value" id="kpiHours" data-target="0">0</div>
+              <div class="kpi-sub">across all sessions</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-label">Current Streak</span>
+                <div class="kpi-icon" style="background:rgba(245,185,85,0.15);">
+                  <svg class="kpi-flame-icon" viewBox="0 0 24 24" fill="none" stroke="#f5b955" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 1.5 3z" />
+                  </svg>
+                </div>
+              </div>
+              <div class="kpi-value kpi-flame">
+                <span id="kpiStreak" data-target="0">0</span>
+                <span style="font-size:var(--text-md); color:var(--text-tertiary);">days</span>
+              </div>
+              <div class="kpi-sub">unbroken streak</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-label">Solved This Week</span>
+                <div class="kpi-icon" style="background:rgba(0,255,136,0.14);">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="#00ff88" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                    <polyline points="22 4 12 14.01 9 11.01" />
+                  </svg>
+                </div>
+              </div>
+              <div class="kpi-value" id="kpiSolved" data-target="0">0</div>
+              <div class="kpi-sub">problems this week</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-header">
+                <span class="kpi-label">Total Sessions</span>
+                <div class="kpi-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="8" y1="13" x2="16" y2="13" />
+                    <line x1="8" y1="17" x2="16" y2="17" />
+                  </svg>
+                </div>
+              </div>
+              <div class="kpi-value" id="kpiSessions" data-target="0">0</div>
+              <div class="kpi-sub">all-time logged</div>
+            </div>
+          </div>
+
+          <!-- Analytics Card Grid: Difficulty Donut + Weekly Target -->
+          <div class="analytics-card-grid">
+            <div class="donut-chart-card">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="kpi-label">Difficulty Breakdown</span>
+                <span style="font-size:11px; color:#00ff88; font-weight:600;">Interactive Chart</span>
+              </div>
+              <div class="donut-content">
+                <div class="donut-svg-wrap">
+                  <svg id="donutSvg" viewBox="0 0 100 100" style="width:100%; height:100%;"></svg>
+                </div>
+                <div class="donut-legend">
+                  <div class="donut-legend-row">
+                    <span class="donut-legend-label"><span class="diff-dot easy"></span> Easy</span>
+                    <span class="donut-legend-val" id="donutEasyVal">0</span>
+                  </div>
+                  <div class="donut-legend-row">
+                    <span class="donut-legend-label"><span class="diff-dot medium"></span> Medium</span>
+                    <span class="donut-legend-val" id="donutMedVal">0</span>
+                  </div>
+                  <div class="donut-legend-row">
+                    <span class="donut-legend-label"><span class="diff-dot hard"></span> Hard</span>
+                    <span class="donut-legend-val" id="donutHardVal">0</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Weekly Practice Hours Target -->
+            <div class="donut-chart-card">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="kpi-label">Weekly Practice Goal</span>
+                <span style="font-size:11px; color:#786fff; font-weight:600;" id="goalTargetLabel">Target: 10 hrs</span>
+              </div>
+              <div style="display:flex; flex-direction:column; justify-content:center; gap:12px; height:100%;">
+                <div style="display:flex; justify-content:space-between; align-items:baseline;">
+                  <span style="font-size:28px; font-weight:700; color:#fff;" id="goalHoursText">0.0h</span>
+                  <span style="font-size:12px; color:var(--text-tertiary);" id="goalPercentText">0% of weekly goal</span>
+                </div>
+                <div class="xp-progress-bar-wrap" style="height:12px;">
+                  <div id="goalProgressBar" style="height:100%; width:0%; border-radius:9999px; background:linear-gradient(90deg, #786fff, #00d4ff); transition:width 1s ease;"></div>
+                </div>
+                <span style="font-size:11px; color:var(--text-tertiary);">Aim for 90 minutes daily consistency to maintain prime algorithmic recall.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Focus Shield Quick Lock & Live Practice Stopwatch Widget & Scratchpad -->
+        <div>
+          <!-- Focus Shield Anti-Distraction Quick Lock Card -->
+          <div class="card" style="margin-bottom:20px; background:linear-gradient(135deg, rgba(32, 16, 28, 0.9) 0%, rgba(14, 16, 26, 0.95) 100%); border:1px solid rgba(255, 77, 109, 0.35); border-radius:18px; padding:20px; box-shadow:0 10px 25px rgba(0,0,0,0.4);">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-size:22px;">🛡️</span>
+                <div>
+                  <div style="font-size:14px; font-weight:700; color:#fff;">Focus Shield: Social Media Ban</div>
+                  <div id="dashShieldStatus" style="font-size:10px; color:#ff4d6d; font-weight:700;">STANDBY • BANS INSTAGRAM & YOUTUBE</div>
+                </div>
+              </div>
+              <a href="focusShield.html" class="btn btn-secondary btn-sm" style="font-size:10px; padding:4px 8px; color:#ff4d6d; border-color:rgba(255,77,109,0.35);">
+                Full Hub ↗
+              </a>
+            </div>
+            <p style="font-size:11px; color:#9ba3c0; margin-bottom:12px; line-height:1.5;">
+              Lock out Instagram, YouTube Shorts, X, Reddit & TikTok while practicing LeetCode problems.
+            </p>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
+              <button class="btn btn-primary btn-sm quick-dash-lock-btn" data-mins="25" style="background:rgba(255,77,109,0.18); border:1px solid #ff4d6d; color:#fff; font-size:11px; font-weight:700; padding:8px 6px;">
+                🔒 Lock 25m Sprint
+              </button>
+              <button class="btn btn-primary btn-sm quick-dash-lock-btn" data-mins="45" style="background:linear-gradient(135deg, #ff4d6d 0%, #786fff 100%); border:none; color:#fff; font-size:11px; font-weight:700; padding:8px 6px;">
+                🔒 Lock 45m Deep Work
+              </button>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:10px; color:#6b7280;">
+              <span>✅ Whitelisted: LeetCode & HackerRank</span>
+              <a href="/api/focus/download-blocker" style="color:#00ff88; text-decoration:none;">📥 Windows .bat</a>
+            </div>
+          </div>
+
+          <div class="practice-timer-card" id="practiceTimerWidget">
+            <div class="timer-header">
+              <span class="kpi-label" style="display:flex; align-items:center; gap:6px;">
+                <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#00ff88; box-shadow:0 0 8px #00ff88;"></span>
+                Live Focus Timer
+              </span>
+              <div class="timer-mode-tabs">
+                <button class="timer-mode-btn active" data-mode="stopwatch">Stopwatch</button>
+                <button class="timer-mode-btn" data-mode="pomodoro">Pomodoro (25m)</button>
+              </div>
+            </div>
+
+            <div class="timer-display" id="timerDisplay">00:00</div>
+
+            <div class="timer-controls">
+              <button class="timer-btn-primary" id="timerStartBtn">▶ Start Focus</button>
+              <button class="timer-btn-secondary" id="timerResetBtn">↺ Reset</button>
+            </div>
+
+            <div class="timer-quick-fields">
+              <div class="field">
+                <label class="field-label" style="font-size:11px;">Problem Topic / Title</label>
+                <input class="input" style="padding:8px 12px; font-size:12px;" type="text" id="timerTopic" placeholder="e.g. Dynamic Programming, Two Pointers" />
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                <div class="field">
+                  <label class="field-label" style="font-size:11px;">Difficulty</label>
+                  <select class="select" style="padding:8px; font-size:12px;" id="timerDifficulty">
+                    <option value="easy">Easy</option>
+                    <option value="medium" selected>Medium</option>
+                    <option value="hard">Hard</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="field-label" style="font-size:11px;">Solved Count</label>
+                  <input class="input" style="padding:8px; font-size:12px;" type="number" id="timerProblems" value="1" min="1" max="20" />
+                </div>
+              </div>
+              <button class="btn btn-secondary btn-sm btn-block" id="timerLogBtn" style="margin-top:4px; font-size:12px; border-color:var(--border-accent);">
+                ⚡ Finish & Log Session
+              </button>
+            </div>
+          </div>
+
+          <!-- Problem Notes Scratchpad -->
+          <div class="card" style="margin-top:20px; padding:18px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span class="kpi-label">Algorithm Scratchpad</span>
+              <span style="font-size:10px; color:#3dd68c;">Auto-Saved</span>
+            </div>
+            <textarea class="scratchpad-textarea" id="scratchpadNotes" placeholder="Quick code notes, tricky edge cases, or review bookmarks..."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dashboard Grid -->
+      <div class="dashboard-grid">
+        <!-- Heatmap -->
+        <div class="card heatmap-card">
+          <div class="heatmap-header">
+            <div>
+              <h2 class="card-title">Practice Activity Heatmap</h2>
+              <span style="font-size:12px; color:var(--text-tertiary);">Visual year-round consistency & intensity map</span>
+            </div>
+            <div class="heatmap-legend">
+              <span>Less</span>
+              <div class="heatmap-legend-cells">
+                <div class="heatmap-legend-cell" style="background:var(--heat-0)"></div>
+                <div class="heatmap-legend-cell" style="background:var(--heat-1)"></div>
+                <div class="heatmap-legend-cell" style="background:var(--heat-2)"></div>
+                <div class="heatmap-legend-cell" style="background:var(--heat-3)"></div>
+                <div class="heatmap-legend-cell" style="background:var(--heat-4)"></div>
+              </div>
+              <span>More</span>
+            </div>
+          </div>
+          <div class="heatmap-container">
+            <div class="heatmap-day-labels">
+              <span>Mon</span>
+              <span>Wed</span>
+              <span>Fri</span>
+            </div>
+            <div style="flex:1;">
+              <div class="heatmap-grid" id="heatmapGrid">
+                <div class="empty-state" style="grid-column: 1 / -1; padding: var(--space-10);">
+                  <svg class="empty-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="2" />
+                    <path d="M3 9h18M3 15h18M9 3v18M15 3v18" />
+                  </svg>
+                  <div class="empty-state-title">No activity yet</div>
+                  <div class="empty-state-text">Log your first session or click "⚡ Quick Demo Data" above to see the full heatmap!</div>
+                </div>
+              </div>
+              <div class="heatmap-months" id="heatmapMonths"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Topic Breakdown -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Topic Breakdown</h2>
+              <span style="font-size:12px; color:var(--text-tertiary);">Focus distribution across algorithm domains</span>
+            </div>
+          </div>
+          <div class="topic-breakdown" id="topicBreakdown">
+            <div class="empty-state">
+              <svg class="empty-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 3v18h18" />
+                <path d="M7 14l4-4 4 4 4-6" />
+              </svg>
+              <div class="empty-state-title">No topics tracked yet</div>
+              <div class="empty-state-text">Add topic tags when logging sessions to see where you focus most.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filter Bar + Recent Sessions Table -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Recent Practice Sessions</h2>
+              <span style="font-size:12px; color:var(--text-tertiary);">Historical logs persisted in SQLite / local cache</span>
+            </div>
+            <a href="logSession.html" class="btn btn-secondary btn-sm">+ Log New Session</a>
+          </div>
+
+          <!-- Filter bar -->
+          <div class="filter-bar">
+            <div class="filter-item">
+              <label for="filterSource">Source</label>
+              <select class="select" id="filterSource">
+                <option value="">All Sources</option>
+                <option value="leetcode">LeetCode</option>
+                <option value="hackerrank">HackerRank</option>
+                <option value="personal">Personal Project</option>
+                <option value="coursework">Coursework</option>
+              </select>
+            </div>
+            <div class="filter-item">
+              <label for="filterTopic">Topic</label>
+              <select class="select" id="filterTopic">
+                <option value="">All Topics</option>
+              </select>
+            </div>
+            <div class="filter-item">
+              <label for="filterDifficulty">Difficulty</label>
+              <select class="select" id="filterDifficulty">
+                <option value="">Any Difficulty</option>
+                <option value="easy">Easy</option>
+                <option value="medium">Medium</option>
+                <option value="hard">Hard</option>
+              </select>
+            </div>
+            <div class="filter-item">
+              <label for="filterFrom">From</label>
+              <input class="input" type="date" id="filterFrom" />
+            </div>
+            <div class="filter-item">
+              <label for="filterTo">To</label>
+              <input class="input" type="date" id="filterTo" />
+            </div>
+            <button class="btn btn-ghost btn-sm" id="clearFilters">Clear</button>
+          </div>
+
+          <!-- Phase 4 Live Filter Telemetry & Match Summary -->
+          <div id="filterTelemetrySummary" style="display:flex; justify-content:space-between; align-items:center; padding:8px 14px; background:rgba(240,109,109,0.08); border:1px solid rgba(240,109,109,0.22); border-radius:8px; margin-bottom:14px; font-size:12px; font-family:var(--font-mono, monospace);">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span style="color:var(--danger, #f06d6d); font-weight:700;">⚡ Phase 4 Filter Engine:</span>
+              <span id="filterStatusText" style="color:#e8eaf6;">Ready • Querying via FilterSessionsServlet</span>
+            </div>
+            <div id="filterCountsBadge" style="color:#a0a6b8; font-size:11px;">
+              Showing all sessions
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="table" id="sessionsTable">
+              <thead>
+                <tr>
+                  <th class="sortable" data-sort="date">Date</th>
+                  <th class="sortable" data-sort="source">Source</th>
+                  <th class="sortable" data-sort="topic">Topic</th>
+                  <th class="sortable" data-sort="minutes">Minutes</th>
+                  <th class="sortable" data-sort="problems">Problems</th>
+                  <th>Difficulty</th>
+                </tr>
+              </thead>
+              <tbody id="sessionsTableBody">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <div class="empty-state" id="sessionsEmpty" style="display:none;">
+            <svg class="empty-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+            </svg>
+            <div class="empty-state-title">No sessions logged yet</div>
+            <div class="empty-state-text">Your first session is one click away. Start building your streak!</div>
+            <a href="logSession.html" class="btn btn-primary btn-sm" style="margin-top:var(--space-3)">Log Your First Session</a>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Mobile Native Bottom Navigation Bar -->
+  <nav class="mobile-nav-bar" id="mobileNavBar">
+    <a href="dashboard.html" class="mobile-nav-item active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      <span>Dashboard</span>
+    </a>
+    <a href="#practiceTimerWidget" class="mobile-nav-item" id="mobileTimerLink">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <span>Timer</span>
+    </a>
+    <a href="logSession.html" class="mobile-nav-item highlight">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </a>
+    <a href="connectPlatforms.html" class="mobile-nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+      <span>Platforms</span>
+    </a>
+    <a href="../../database-viewer.html" target="_blank" class="mobile-nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+      <span>Live DB</span>
+    </a>
+  </nav>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="../js/validation.js"></script>
+  <script src="../js/interactions.js"></script>
+  <script>
+    $(function () {
+      // ── PWA Installation Listener ──────────────────────────────────────
+      var deferredPrompt = null;
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        deferredPrompt = e;
+        $('#installAppBtn').show();
+      });
+      $('#installAppBtn').on('click', function () {
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          deferredPrompt.userChoice.then(function (res) {
+            if (res.outcome === 'accepted') {
+              DevLog.interactions.showToast('App installation started!', 'success');
+            }
+            deferredPrompt = null;
+            $('#installAppBtn').hide();
+          });
+        }
+      });
+
+      // ── User display name ─────────────────────────────────────────────
+      var user = null;
+      try { user = JSON.parse(localStorage.getItem('devlog_user') || 'null'); } catch(e){}
+      if (user && user.display_name) {
+        $('#userDisplayName').text(user.display_name);
+      }
+
+      // ── Phase 4 Data Processing & Complete Flow Integration ───────────
+      var lc = null;
+      try { lc = JSON.parse(localStorage.getItem('devlog_leetcode') || 'null'); } catch(e){}
+
+      var allSessions = [];
+      try { allSessions = JSON.parse(localStorage.getItem('devlog_sessions') || '[]'); } catch(e){}
+
+      var API_BASE = (window.location.pathname.indexOf('/devlog') !== -1) ? '/devlog' : '';
+
+      // ── 1. Fetch Server-Aggregated Metrics (Phase 4 StatsServlet) ──────
+      function loadServerStats() {
+        fetch(API_BASE + '/StatsServlet', { headers: { 'Accept': 'application/json' } })
+          .then(function(res){ return res.json(); })
+          .then(function(srvStats){
+            if(srvStats && srvStats.totals){
+              DevLog.interactions.animateCountUp('#kpiHours', srvStats.totals.totalHours || 0, { decimals: 1 });
+              DevLog.interactions.animateCountUp('#kpiStreak', srvStats.streak || 0);
+              DevLog.interactions.animateCountUp('#kpiSolved', srvStats.totals.totalProblems || 0);
+              DevLog.interactions.animateCountUp('#kpiSessions', srvStats.totals.totalSessions || 0);
+            }
+            if(srvStats && srvStats.topicAverages && srvStats.topicAverages.length > 0){
+              var srvTopics = srvStats.topicAverages.map(function(t){
+                return { name: t.topic, avgMinutes: t.avgMinutes, avgProblems: t.avgProblems };
+              });
+              DevLog.interactions.renderTopicBreakdown('#topicBreakdown', srvTopics);
+            }
+            if(srvStats && srvStats.difficulty){
+              DevLog.charts.renderDifficultyDonut('#donutSvg', srvStats.difficulty.easy, srvStats.difficulty.medium, srvStats.difficulty.hard);
+              $('#donutEasyVal').text(srvStats.difficulty.easy);
+              $('#donutMedVal').text(srvStats.difficulty.medium);
+              $('#donutHardVal').text(srvStats.difficulty.hard);
+            }
+          })
+          .catch(function(err){
+            console.warn('[PHASE 4] Offline or local mode for StatsServlet:', err);
+          });
+      }
+
+      // ── 2. Render UI from Session Array (Client/Cached View) ───────────
+      function renderAllViews(sessionsList) {
+        var totalMinutes = 0, totalProblems = 0, totalEasy = 0, totalMed = 0, totalHard = 0;
+        sessionsList.forEach(function(s){
+          totalMinutes += (s.minutes || 0);
+          totalProblems += (s.problems || 0);
+          totalEasy += (s.easy || 0);
+          totalMed += (s.medium || 0);
+          totalHard += (s.hard || 0);
+        });
+        var totalHours = Math.round(totalMinutes / 60 * 10) / 10;
+
+        // Consecutive streak calculation
+        var dateSet = {};
+        sessionsList.forEach(function(s){ if(s.date) dateSet[s.date] = true; });
+        var streak = 0;
+        var cur = new Date();
+        for(var i=0; i<365; i++){
+          var ds = cur.toISOString().split('T')[0];
+          if(dateSet[ds]){ streak++; cur.setDate(cur.getDate()-1); }
+          else if(i===0){ cur.setDate(cur.getDate()-1); }
+          else break;
+        }
+
+        // Solved this week & Weekly goal progress
+        var weekAgo = new Date(); weekAgo.setDate(weekAgo.getDate()-7);
+        var solvedWeek = 0, minutesWeek = 0;
+        sessionsList.forEach(function(s){
+          if(s.date && new Date(s.date) >= weekAgo) {
+            solvedWeek += (s.problems || 0);
+            minutesWeek += (s.minutes || 0);
+          }
+        });
+        var hoursWeek = Math.round((minutesWeek / 60) * 10) / 10;
+        var weeklyGoalHours = 10.0;
+        var weeklyGoalPct = Math.min(100, Math.round((hoursWeek / weeklyGoalHours) * 100));
+
+        // Initial KPI Count-up
+        DevLog.interactions.animateCountUp('#kpiHours', totalHours, { decimals: 1 });
+        DevLog.interactions.animateCountUp('#kpiStreak', streak);
+        DevLog.interactions.animateCountUp('#kpiSolved', solvedWeek);
+        DevLog.interactions.animateCountUp('#kpiSessions', sessionsList.length);
+
+        // Gamification XP & Level computation
+        var game = DevLog.gamification.compute(sessionsList, streak);
+        $('#xpLevelBadge').text('LVL ' + game.level);
+        $('#xpRankTitle').text(game.title);
+        $('#xpCurrentText').text(game.xp + ' XP');
+        $('#xpTargetText').text('Next Level: ' + game.nextXp + ' XP');
+        setTimeout(function () {
+          $('#xpProgressFill').css('width', game.progressPct + '%');
+        }, 200);
+
+        // Render Badges
+        var $shelf = $('#badgeShelf');
+        $shelf.empty();
+        game.badges.forEach(function (b) {
+          var cls = b.unlocked ? 'unlocked' : 'locked';
+          var $bEl = $('<div class="badge-item ' + cls + '" title="' + b.name + ': ' + b.desc + '">' + b.icon + '</div>');
+          $shelf.append($bEl);
+        });
+
+        // Charts & Goal
+        DevLog.charts.renderDifficultyDonut('#donutSvg', totalEasy, totalMed, totalHard);
+        $('#donutEasyVal').text(totalEasy);
+        $('#donutMedVal').text(totalMed);
+        $('#donutHardVal').text(totalHard);
+
+        $('#goalHoursText').text(hoursWeek.toFixed(1) + 'h');
+        $('#goalPercentText').text(weeklyGoalPct + '% of weekly goal');
+        setTimeout(function () {
+          $('#goalProgressBar').css('width', weeklyGoalPct + '%');
+        }, 250);
+
+        // Heatmap from real sessions
+        var heatData = {};
+        sessionsList.forEach(function(s){ if(s.date){ heatData[s.date] = (heatData[s.date]||0) + (s.minutes||0); } });
+        var heatArr = Object.keys(heatData).map(function(d){ return { date:d, minutes:heatData[d] }; });
+        DevLog.interactions.renderHeatmap('#heatmapGrid', heatArr, '#heatmapMonths');
+
+        // Topic Breakdown
+        var topicMap = {};
+        sessionsList.forEach(function(s){
+          if(!s.topic || s.topic === '—') return;
+          s.topic.split(',').forEach(function(t){
+            t = t.trim(); if(!t) return;
+            if(!topicMap[t]) topicMap[t] = { totalMinutes:0, totalProblems:0, count:0 };
+            topicMap[t].totalMinutes += (s.minutes||0);
+            topicMap[t].totalProblems += (s.problems||0);
+            topicMap[t].count++;
+          });
+        });
+        var topics = Object.keys(topicMap).map(function(t){
+          var d = topicMap[t];
+          return { name:t, avgMinutes: d.totalMinutes/d.count, avgProblems: d.totalProblems/d.count };
+        }).sort(function(a,b){ return b.avgMinutes - a.avgMinutes; });
+        DevLog.interactions.renderTopicBreakdown('#topicBreakdown', topics);
+
+        // Sessions Table
+        if(sessionsList.length === 0){
+          $('#sessionsTable').hide();
+          $('#sessionsEmpty').show();
+        } else {
+          $('#sessionsTable').show();
+          $('#sessionsEmpty').hide();
+          DevLog.interactions.renderTableRows('#sessionsTableBody', sessionsList);
+          DevLog.interactions.initTableSort('#sessionsTable','#sessionsTableBody', function(){ return sessionsList.slice(); });
+        }
+
+        // Populate topic dropdown
+        var topicSet = {};
+        sessionsList.forEach(function(s){
+          if(s.topic && s.topic !== '—') s.topic.split(',').forEach(function(t){ t=t.trim(); if(t) topicSet[t]=true; });
+        });
+        $('#filterTopic').find('option:not(:first)').remove();
+        Object.keys(topicSet).sort().forEach(function(t){
+          $('#filterTopic').append('<option value="'+t+'">'+t+'</option>');
+        });
+
+        $('#filterCountsBadge').text('Showing ' + sessionsList.length + ' sessions');
+      }
+
+      // Initial local render
+      renderAllViews(allSessions);
+      loadServerStats();
+
+      // ── 3. Fetch Master Sessions from Server (FilterSessionsServlet) ───
+      fetch(API_BASE + '/FilterSessionsServlet')
+        .then(function(res){ return res.json(); })
+        .then(function(data){
+          if(data && data.sessions && data.sessions.length > 0){
+            var serverSessions = data.sessions.map(function(s){
+              return {
+                id: s.id || Date.now(),
+                date: s.date || s.session_date,
+                dateStr: s.date || s.session_date,
+                source: s.source,
+                topic: s.topic || s.topic_tags || '—',
+                minutes: s.minutes || s.minutes_spent || 0,
+                problems: s.problems || s.problems_solved || 0,
+                easy: s.easy || s.easy_count || 0,
+                medium: s.medium || s.medium_count || 0,
+                hard: s.hard || s.hard_count || 0,
+                notes: s.notes || ''
+              };
+            });
+            // Merge into allSessions avoiding duplicate dates+topics
+            var existingKeys = {};
+            allSessions.forEach(function(s){ existingKeys[(s.date||'') + '_' + (s.topic||'') + '_' + s.minutes] = true; });
+            serverSessions.forEach(function(s){
+              var k = (s.date||'') + '_' + (s.topic||'') + '_' + s.minutes;
+              if(!existingKeys[k]){ allSessions.push(s); existingKeys[k] = true; }
+            });
+            localStorage.setItem('devlog_sessions', JSON.stringify(allSessions));
+            renderAllViews(allSessions);
+            loadServerStats();
+          }
+        })
+        .catch(function(err){
+          console.warn('[PHASE 4] Could not fetch remote sessions, using local cache:', err);
+        });
+
+      // ── 4. Dynamic Parameterized Filtering (FilterSessionsServlet) ──────
+      function applyFilters(){
+        var src  = $('#filterSource').val();
+        var top  = $('#filterTopic').val();
+        var diff = $('#filterDifficulty').val();
+        var from = $('#filterFrom').val();
+        var to   = $('#filterTo').val();
+
+        var params = [];
+        if(src) params.push('source=' + encodeURIComponent(src));
+        if(top) params.push('topic=' + encodeURIComponent(top));
+        if(diff) params.push('difficulty=' + encodeURIComponent(diff));
+        if(from) params.push('from=' + encodeURIComponent(from));
+        if(to)   params.push('to=' + encodeURIComponent(to));
+
+        var queryString = params.length > 0 ? ('?' + params.join('&')) : '';
+
+        // Smooth panel fade transition (Visual UX)
+        var $body = $('#sessionsTableBody');
+        $body.css({ opacity: 0.35, transition: 'opacity 160ms ease' });
+
+        $('#filterStatusText').html('🔍 Querying <code>/FilterSessionsServlet' + (queryString ? queryString : '') + '</code>…');
+
+        // Query server FilterSessionsServlet via AJAX
+        $.ajax({
+          url: API_BASE + '/FilterSessionsServlet' + queryString,
+          type: 'GET',
+          dataType: 'json',
+          timeout: 4000
+        }).done(function(res){
+          $body.css('opacity', 1);
+          if(res && res.sessions){
+            var rows = res.sessions.map(function(s){
+              return {
+                id: s.id,
+                date: s.date || s.session_date,
+                dateStr: s.date || s.session_date,
+                source: s.source,
+                topic: s.topic || s.topic_tags || '—',
+                minutes: s.minutes || s.minutes_spent || 0,
+                problems: s.problems || s.problems_solved || 0,
+                easy: s.easy || s.easy_count || 0,
+                medium: s.medium || s.medium_count || 0,
+                hard: s.hard || s.hard_count || 0,
+                notes: s.notes || ''
+              };
+            });
+            handleFilterResult(rows, true);
+          } else {
+            fallbackFilter();
+          }
+        }).fail(function(){
+          $body.css('opacity', 1);
+          fallbackFilter();
+        });
+
+        function fallbackFilter(){
+          var filtered = allSessions.filter(function(s){
+            if(src  && s.source !== src) return false;
+            if(top  && (!s.topic || s.topic.toLowerCase().indexOf(top.toLowerCase()) === -1)) return false;
+            if(diff === 'easy'   && !(s.easy   > 0)) return false;
+            if(diff === 'medium' && !(s.medium > 0)) return false;
+            if(diff === 'hard'   && !(s.hard   > 0)) return false;
+            if(from && s.date < from) return false;
+            if(to   && s.date > to  ) return false;
+            return true;
+          });
+          handleFilterResult(filtered, false);
+        }
+
+        function handleFilterResult(rows, isServer){
+          var totalFilteredMins = 0;
+          var totalFilteredProbs = 0;
+          rows.forEach(function(r){
+            totalFilteredMins += (r.minutes || 0);
+            totalFilteredProbs += (r.problems || 0);
+          });
+
+          if(rows.length === 0){
+            $('#sessionsTable').hide();
+            $('#sessionsEmpty').show();
+            $('#sessionsEmpty').find('.empty-state-title').text('No sessions in this range');
+            $('#sessionsEmpty').find('.empty-state-text').html('No practice records match your filter criteria.<br><button class="btn btn-ghost btn-sm" id="btnResetInline" style="margin-top:10px;">Reset Filters</button>');
+            $('#btnResetInline').on('click', function(){ $('#clearFilters').click(); });
+            $('#filterStatusText').html('<span style="color:#f06d6d;">⚠️ 0 matching sessions</span> (' + (isServer ? 'FilterSessionsServlet' : 'Client memory') + ')');
+            $('#filterCountsBadge').text('0 of ' + allSessions.length + ' sessions');
+          } else {
+            $('#sessionsTable').show();
+            $('#sessionsEmpty').hide();
+            DevLog.interactions.renderTableRows('#sessionsTableBody', rows);
+            $('#filterStatusText').html('✅ Filter applied via <strong style="color:#3dd68c;">' + (isServer ? 'FilterSessionsServlet' : 'Client fallback') + '</strong>');
+            $('#filterCountsBadge').html('<strong>' + rows.length + '</strong> of ' + allSessions.length + ' sessions (' + totalFilteredMins + ' mins · ' + totalFilteredProbs + ' problems)');
+          }
+        }
+      }
+
+      $('#filterSource,#filterTopic,#filterDifficulty,#filterFrom,#filterTo').on('change', applyFilters);
+      $('#clearFilters').on('click', function(){
+        $('#filterSource,#filterTopic,#filterDifficulty').val('');
+        $('#filterFrom,#filterTo').val('');
+        applyFilters();
+      });
+
+      // ── Practice Timer & Stopwatch Engine ─────────────────────────────
+      var currentMode = 'stopwatch';
+      $('.timer-mode-btn').on('click', function () {
+        $('.timer-mode-btn').removeClass('active');
+        $(this).addClass('active');
+        currentMode = $(this).data('mode');
+        DevLog.timer.reset(currentMode, function (formatted) {
+          $('#timerDisplay').text(formatted);
+        });
+        $('#timerStartBtn').text('▶ Start Focus');
+      });
+
+      $('#timerStartBtn').on('click', function () {
+        if (DevLog.timer.isRunning()) {
+          DevLog.timer.pause();
+          $(this).text('▶ Resume');
+        } else {
+          DevLog.timer.start(function (formatted) {
+            $('#timerDisplay').text(formatted);
+          });
+          $(this).text('⏸ Pause');
+        }
+      });
+
+      $('#timerResetBtn').on('click', function () {
+        DevLog.timer.reset(currentMode, function (formatted) {
+          $('#timerDisplay').text(formatted);
+        });
+        $('#timerStartBtn').text('▶ Start Focus');
+      });
+
+      $('#timerLogBtn').on('click', function () {
+        var elapsedSec = DevLog.timer.getSeconds();
+        var elapsedMin = Math.max(1, Math.round(elapsedSec / 60));
+        var topic = $('#timerTopic').val().trim() || 'General Algorithms';
+        var diff = $('#timerDifficulty').val();
+        var count = parseInt($('#timerProblems').val(), 10) || 1;
+
+        var easy = diff === 'easy' ? count : 0;
+        var med = diff === 'medium' ? count : 0;
+        var hard = diff === 'hard' ? count : 0;
+
+        var today = new Date().toISOString().split('T')[0];
+        var newSession = {
+          id: 'live_' + Date.now(),
+          date: today,
+          source: 'leetcode',
+          topic: topic,
+          minutes: elapsedMin,
+          problems: count,
+          easy: easy,
+          medium: med,
+          hard: hard,
+          notes: 'Completed in live focus practice session.'
+        };
+
+        allSessions.unshift(newSession);
+        localStorage.setItem('devlog_sessions', JSON.stringify(allSessions));
+
+        // Attempt server sync via POST
+        fetch(API_BASE + '/LogSessionServlet', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: 'source=leetcode&sessionDate=' + today + '&minutes=' + elapsedMin + '&problemsSolved=' + count + '&topicTags=' + encodeURIComponent(topic)
+        }).catch(function(){});
+
+        DevLog.audio.chime();
+        DevLog.confetti.burst(90);
+        DevLog.interactions.showToast('🎉 Logged ' + elapsedMin + 'm session (' + count + ' ' + diff + ' problem)!', 'success');
+
+        DevLog.timer.reset(currentMode, function (formatted) {
+          $('#timerDisplay').text(formatted);
+        });
+        $('#timerStartBtn').text('▶ Start Focus');
+
+        setTimeout(function () { window.location.reload(); }, 900);
+      });
+
+      // ── Problem Notes Scratchpad ──────────────────────────────────────
+      var savedNotes = localStorage.getItem('devlog_scratchpad') || '';
+      $('#scratchpadNotes').val(savedNotes);
+      $('#scratchpadNotes').on('input', function () {
+        localStorage.setItem('devlog_scratchpad', $(this).val());
+      });
+
+      // ── Demo Data, Export & Clear Buttons ─────────────────────────────
+      $('#btnSeedDemo').on('click', function () {
+        DevLog.demo.seedDemoData();
+      });
+
+      $('#btnExportData').on('click', function () {
+        DevLog.demo.exportJSON();
+      });
+
+      $('#btnClearData').on('click', function () {
+        DevLog.demo.clearAllData();
+      });
+
+      // ── Mobile timer scroll anchor ────────────────────────────────────
+      $('#mobileTimerLink').on('click', function (e) {
+        e.preventDefault();
+        $('html, body').animate({
+          scrollTop: $('#practiceTimerWidget').offset().top - 80
+        }, 500);
+        $('#practiceTimerWidget').css({
+          boxShadow: '0 0 30px rgba(0, 255, 136, 0.6)',
+          borderColor: '#00ff88'
+        });
+        setTimeout(function () {
+          $('#practiceTimerWidget').css({
+            boxShadow: '',
+            borderColor: ''
+          });
+        }, 2000);
+      });
+
+      // ── Logout ────────────────────────────────────────────────────────
+      $('#logoutBtn').on('click', function(e) {
+        e.preventDefault();
+        fetch(API_BASE + '/LogoutServlet', { method: 'POST' }).catch(function(){});
+        localStorage.removeItem('devlog_user');
+        DevLog.interactions.showToast('Logged out successfully.', 'info');
+        setTimeout(function(){ window.location.href = 'login.html'; }, 500);
+      });
+
+      // ── Focus Shield Integration on Dashboard ────────────────────────
+      function checkDashFocusStatus() {
+        fetch('/api/focus/status').then(r => r.json()).then(data => {
+          if (data.active && data.seconds_remaining > 0) {
+            var m = Math.floor(data.seconds_remaining / 60);
+            var s = data.seconds_remaining % 60;
+            var timeStr = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+            $('#dashShieldStatus').html('🔒 ACTIVE LOCKDOWN (' + timeStr + ')').css('color', '#ff4d6d');
+            $('#focusShieldNavPill').html('🛡️ Focus Lock (' + timeStr + ')').addClass('active');
+          } else {
+            $('#dashShieldStatus').html('STANDBY • BANS INSTAGRAM & YOUTUBE').css('color', '#ff4d6d');
+            $('#focusShieldNavPill').html('🛡️ Focus Shield').removeClass('active');
+          }
+        }).catch(function(){});
+      }
+      checkDashFocusStatus();
+      setInterval(checkDashFocusStatus, 5000);
+
+      $('.quick-dash-lock-btn').on('click', function() {
+        var mins = parseInt($(this).data('mins')) || 25;
+        fetch('/api/focus/start', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            topic: 'LeetCode Daily & Algorithm Practice',
+            duration_minutes: mins,
+            blocked_platforms: ['instagram', 'youtube', 'twitter', 'reddit', 'tiktok'],
+            strict_mode: true
+          })
+        }).then(r => r.json()).then(() => {
+          DevLog.audio.chime();
+          DevLog.confetti.burst(80);
+          DevLog.interactions.showToast('🛡️ Social Media Banned! Launching Focus Hub...', 'success');
+          setTimeout(function() { window.location.href = 'focusShield.html'; }, 800);
+        }).catch(function() {
+          window.location.href = 'focusShield.html';
+        });
+      });
+
+      // ── Ambient Lo-Fi Synthesizer (Web Audio API) ────────────────────
+      var audioCtx = null, osc1 = null, osc2 = null, gainNode = null, soundOn = false;
+      function toggleAmbient() {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        if (soundOn) {
+          if (osc1) { try { osc1.stop(); osc1.disconnect(); } catch(e){} osc1 = null; }
+          if (osc2) { try { osc2.stop(); osc2.disconnect(); } catch(e){} osc2 = null; }
+          soundOn = false;
+          $('#ambientSoundBtn').text('🎧 Lo-Fi Audio: Off').removeClass('active');
+        } else {
+          osc1 = audioCtx.createOscillator();
+          osc2 = audioCtx.createOscillator();
+          gainNode = audioCtx.createGain();
+          osc1.type = 'sine'; osc1.frequency.setValueAtTime(196, audioCtx.currentTime); // G3
+          osc2.type = 'sine'; osc2.frequency.setValueAtTime(247, audioCtx.currentTime); // B3
+          gainNode.gain.setValueAtTime(0.04, audioCtx.currentTime);
+          osc1.connect(gainNode); osc2.connect(gainNode); gainNode.connect(audioCtx.destination);
+          osc1.start(); osc2.start();
+          soundOn = true;
+          $('#ambientSoundBtn').text('🎧 Lo-Fi Audio: ON').addClass('active');
+          DevLog.interactions.showToast('🎧 Lo-Fi focus sound waves active.', 'info');
+        }
+      }
+      $('#ambientSoundBtn').on('click', toggleAmbient);
+
+      // ── Fullscreen Zen HUD ───────────────────────────────────────────
+      $('#zenModeToggle').on('click', function() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(function(){});
+          $(this).text('🖥️ Exit Zen');
+        } else {
+          document.exitFullscreen().catch(function(){});
+          $(this).text('🖥️ Zen HUD');
+        }
+      });
+
+      // ── Command Palette (Ctrl+K) ─────────────────────────────────────
+      var commands = [
+        { label: '🛡️ Start Focus Shield (Ban Social Media)', action: function() { window.location.href = 'focusShield.html'; } },
+        { label: '⚡ Quick 25m Focus Sprint', action: function() { $('.quick-dash-lock-btn[data-mins="25"]').click(); } },
+        { label: '🔥 Quick 45m Deep Work Sprint', action: function() { $('.quick-dash-lock-btn[data-mins="45"]').click(); } },
+        { label: '✍️ Log Practice Session', action: function() { window.location.href = 'logSession.html'; } },
+        { label: '🔗 Connect LeetCode & HackerRank', action: function() { window.location.href = 'connectPlatforms.html'; } },
+        { label: '🗄️ Open Database Viewer', action: function() { window.open('../../database-viewer.html', '_blank'); } },
+        { label: '🎧 Toggle Lo-Fi Focus Music', action: toggleAmbient },
+        { label: '⚡ Seed Rich Demo Data', action: function() { $('#btnSeedDemo').click(); } },
+        { label: '📥 Download Windows Hosts Blocker (.bat)', action: function() { window.location.href = '/api/focus/download-blocker'; } }
+      ];
+
+      function renderPalette(query) {
+        var filtered = commands.filter(c => c.label.toLowerCase().includes((query || '').toLowerCase()));
+        var html = '';
+        filtered.forEach(function(c, i) {
+          html += '<div class="palette-item ' + (i === 0 ? 'active' : '') + '" data-idx="' + i + '">'
+                + '<span>' + c.label + '</span>'
+                + '<span style="color:#6b7280; font-size:11px;">↵ Select</span>'
+                + '</div>';
+        });
+        $('#paletteResults').html(html || '<div style="color:#5e6680; padding:12px; font-size:12px;">No matching actions found.</div>');
+      }
+
+      function openPalette() {
+        $('#commandPalette').css('display', 'flex');
+        $('#paletteInput').val('').focus();
+        renderPalette('');
+      }
+
+      function closePalette() { $('#commandPalette').hide(); }
+
+      $('#cmdPaletteBtn').on('click', openPalette);
+      $(document).on('keydown', function(e) {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          if ($('#commandPalette').is(':visible')) closePalette();
+          else openPalette();
+        } else if (e.key === 'Escape') {
+          closePalette();
+        }
+      });
+
+      $('#paletteInput').on('input', function() { renderPalette($(this).val()); });
+      $(document).on('click', '.palette-item', function() {
+        var idx = $(this).data('idx');
+        closePalette();
+        if (commands[idx] && commands[idx].action) commands[idx].action();
+      });
+    });
+  </script>
+
+  <!-- Command Palette Modal -->
+  <div id="commandPalette" class="palette-overlay">
+    <div class="palette-box">
+      <div class="palette-search-wrap">
+        <span style="font-size:16px;">🔍</span>
+        <input id="paletteInput" class="palette-input" type="text" placeholder="Search commands or jump to any page (Ctrl+K)..." />
+        <kbd style="font-size:10px; color:#6b7280; background:rgba(255,255,255,0.06); padding:2px 6px; border-radius:4px;">ESC</kbd>
+      </div>
+      <div id="paletteResults" class="palette-results"></div>
+    </div>
+  </div>
+</body>
+</html>

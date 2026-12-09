@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DevLog — Real-Time Database Viewer</title>
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-base: #080a0f;
+      --bg-card: rgba(15, 18, 28, 0.85);
+      --bg-elevated: #161b26;
+      --border-color: rgba(120, 111, 255, 0.2);
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --accent: #786fff;
+      --accent-glow: rgba(120, 111, 255, 0.35);
+      --accent-hover: #9188ff;
+      --emerald: #10b981;
+      --emerald-glow: rgba(16, 185, 129, 0.3);
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --radius-lg: 16px;
+      --radius-md: 10px;
+      --radius-sm: 6px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      min-height: 100vh;
+      background-image: 
+        radial-gradient(circle at 10% 20%, rgba(120, 111, 255, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 90% 80%, rgba(16, 185, 129, 0.06) 0%, transparent 40%);
+      background-attachment: fixed;
+      padding-bottom: 60px;
+    }
+
+    /* Top Navigation */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(8, 10, 15, 0.85);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: #fff;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(16, 185, 129, 0.12);
+      color: var(--emerald);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--emerald);
+      border-radius: 50%;
+      box-shadow: 0 0 10px var(--emerald);
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+      70% { transform: scale(1.15); box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.2s ease;
+      border: 1px solid transparent;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-main);
+      border-color: var(--border-subtle);
+    }
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: var(--border-color);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 0 14px var(--accent-glow);
+    }
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-emerald {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    .btn-emerald:hover {
+      background: rgba(16, 185, 129, 0.25);
+      box-shadow: 0 0 14px var(--emerald-glow);
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1280px;
+      margin: 28px auto 0;
+      padding: 0 24px;
+    }
+
+    .hero-title {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 24px;
+    }
+    .hero-title h1 {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .hero-title p {
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    /* KPI Cards */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      position: relative;
+      overflow: hidden;
+    }
+    .stat-card::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 80px;
+      height: 80px;
+      background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+      opacity: 0.4;
+      pointer-events: none;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .stat-value {
+      font-size: 32px;
+      font-weight: 700;
+      font-family: 'JetBrains Mono', monospace;
+      color: #fff;
+    }
+    .stat-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Controls Bar */
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px 18px;
+      margin-bottom: 20px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .tab-btn:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .tab-btn.active {
+      color: #fff;
+      background: rgba(120, 111, 255, 0.18);
+      border-color: var(--accent);
+    }
+    .tab-counter {
+      background: rgba(255, 255, 255, 0.1);
+      padding: 1px 7px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .tab-btn.active .tab-counter {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .action-tools {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    select.auto-refresh {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    /* Table Container */
+    .table-container {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+      overflow: hidden;
+    }
+
+    .table-header-bar {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .table-title {
+      font-size: 15px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .table-desc {
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+    th {
+      background: rgba(15, 18, 28, 0.95);
+      padding: 12px 18px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    td {
+      padding: 14px 18px;
+      font-size: 13px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      color: var(--text-main);
+    }
+    tr:hover td {
+      background: rgba(120, 111, 255, 0.04);
+    }
+
+    .ip-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 3px 8px;
+      border-radius: 4px;
+      color: #93c5fd;
+    }
+    .page-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      background: rgba(120, 111, 255, 0.12);
+      color: #c4b5fd;
+      padding: 3px 8px;
+      border-radius: 4px;
+      border: 1px solid rgba(120, 111, 255, 0.25);
+    }
+    .time-cell {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .browser-cell {
+      font-size: 12px;
+      color: var(--text-muted);
+      max-width: 320px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .empty-state {
+      padding: 60px 20px;
+      text-align: center;
+      color: var(--text-dim);
+    }
+    .empty-state p {
+      margin-top: 8px;
+      font-size: 14px;
+    }
+
+    /* Notification Banner */
+    .toast-container {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 999;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .toast {
+      background: #1e2433;
+      border: 1px solid var(--accent);
+      padding: 12px 18px;
+      border-radius: var(--radius-md);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #fff;
+      animation: slideUp 0.25s ease-out;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation Header -->
+  <header class="header">
+    <a href="index.html" class="brand">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#786fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="4 17 10 11 4 5" />
+        <line x1="12" y1="19" x2="20" y2="19" />
+      </svg>
+      <span style="font-weight: 700; font-size: 17px;">DevLog Database Hub</span>
+      <div class="brand-badge">
+        <span class="pulse-dot"></span>
+        <span id="dbStatusText">LIVE DB CONNECTED</span>
+      </div>
+    </a>
+
+    <div class="nav-actions">
+      <a href="index.html" class="btn btn-secondary">🌐 Front Entry</a>
+      <a href="phase1/html/dashboard.html" class="btn btn-secondary">📊 Dashboard</a>
+      <a href="phase1/html/logSession.html" class="btn btn-secondary" style="border-color: #786fff; color: #786fff; font-weight: 600;">📝 Phase 1 Form</a>
+      <a href="phase2/client-server-flow.html" class="btn btn-secondary" style="border-color: #3dd68c; color: #3dd68c; font-weight: 600;">⚡ Phase 2 Flow</a>
+      <button class="btn btn-emerald" id="btnSimulateVisit">⚡ Test Visitor Entry</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- Title Area -->
+    <div class="hero-title">
+      <h1>🗄️ Real-Time Database Record Stream</h1>
+      <p>Every visitor entering the website and every user input is stored instantly into the database.</p>
+    </div>
+
+    <!-- Live Statistics KPI Grid -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">
+          <span>Website Visitors Logged</span>
+          <span style="font-size: 14px;">📥</span>
+        </div>
+        <div class="stat-value" id="kpiVisitors">0</div>
+        <div class="stat-sub">Page entries tracked</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">
+          <span>Registered Users</span>
+          <span style="font-size: 14px;">👥</span>
+        </div>
+        <div class="stat-value" id="kpiUsers">0</div>
+        <div class="stat-sub">Accounts created/signed in</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">
+          <span>Practice Sessions</span>
+          <span style="font-size: 14px;">📝</span>
+        </div>
+        <div class="stat-value" id="kpiSessions">0</div>
+        <div class="stat-sub">Coding practice entries</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">
+          <span>Database File</span>
+          <span style="font-size: 14px;">💾</span>
+        </div>
+        <div class="stat-value" style="font-size: 20px; line-height: 1.6;" id="kpiEngine">devlog.db</div>
+        <div class="stat-sub" id="kpiLastSync">Sync: Just now</div>
+      </div>
+    </div>
+
+    <!-- Controls & Tab Switcher -->
+    <div class="controls-bar">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="visitors" id="tabVisitors">
+          <span>📥 Website Visitors</span>
+          <span class="tab-counter" id="badgeVisitors">0</span>
+        </button>
+        <button class="tab-btn" data-tab="users" id="tabUsers">
+          <span>👤 Users & Logins</span>
+          <span class="tab-counter" id="badgeUsers">0</span>
+        </button>
+        <button class="tab-btn" data-tab="sessions" id="tabSessions">
+          <span>📝 Practice Sessions</span>
+          <span class="tab-counter" id="badgeSessions">0</span>
+        </button>
+      </div>
+
+      <div class="action-tools">
+        <label for="autoRefreshSelect" style="font-size: 12px; color: var(--text-dim);">Auto-Sync:</label>
+        <select id="autoRefreshSelect" class="auto-refresh">
+          <option value="2000">Every 2 seconds</option>
+          <option value="5000">Every 5 seconds</option>
+          <option value="0">Manual only</option>
+        </select>
+        <button class="btn btn-secondary" id="btnRefreshNow">🔄 Refresh Now</button>
+      </div>
+    </div>
+
+    <!-- Table 1: Visitors Stream -->
+    <div class="table-container" id="panelVisitors">
+      <div class="table-header-bar">
+        <div>
+          <div class="table-title">📥 Website Visitor Entries (`visitors` table)</div>
+          <div class="table-desc">Logged automatically whenever anyone opens any page on the website</div>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 60px;">ID</th>
+            <th>Page Visited</th>
+            <th>Client IP</th>
+            <th>Entry Timestamp</th>
+            <th>Device & Browser</th>
+            <th>Referrer</th>
+          </tr>
+        </thead>
+        <tbody id="visitorsTableBody">
+          <tr><td colspan="6" class="empty-state">Loading visitors from database...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Table 2: Users & Logins -->
+    <div class="table-container" id="panelUsers" style="display: none;">
+      <div class="table-header-bar">
+        <div>
+          <div class="table-title">👤 Registered Users & Logins (`users` table)</div>
+          <div class="table-desc">Recorded when someone signs in or registers on the website</div>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 60px;">ID</th>
+            <th>Email Address</th>
+            <th>Display Name</th>
+            <th>Account Created</th>
+            <th>Last Login Time</th>
+          </tr>
+        </thead>
+        <tbody id="usersTableBody">
+          <tr><td colspan="5" class="empty-state">Loading user records...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Table 3: Practice Sessions -->
+    <div class="table-container" id="panelSessions" style="display: none;">
+      <div class="table-header-bar">
+        <div>
+          <div class="table-title">📝 Practice Sessions (`sessions` table)</div>
+          <div class="table-desc">Recorded when users log practice problems</div>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 60px;">ID</th>
+            <th>User</th>
+            <th>Source</th>
+            <th>Topics</th>
+            <th>Problems</th>
+            <th>Time Spent</th>
+            <th>Date</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody id="sessionsTableBody">
+          <tr><td colspan="8" class="empty-state">Loading session records...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    let currentTab = 'visitors';
+    let autoRefreshTimer = null;
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      toast.innerHTML = `<span>⚡</span> <span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 3500);
+    }
+
+    async function fetchStats() {
+      try {
+        const res = await fetch('/api/db/stats');
+        if (!res.ok) return;
+        const data = await res.json();
+        document.getElementById('kpiVisitors').innerText = data.counts.visitors;
+        document.getElementById('kpiUsers').innerText = data.counts.users;
+        document.getElementById('kpiSessions').innerText = data.counts.sessions;
+        document.getElementById('badgeVisitors').innerText = data.counts.visitors;
+        document.getElementById('badgeUsers').innerText = data.counts.users;
+        document.getElementById('badgeSessions').innerText = data.counts.sessions;
+        document.getElementById('kpiLastSync').innerText = 'Sync: ' + new Date().toLocaleTimeString();
+      } catch (err) {
+        console.error("Error fetching stats:", err);
+      }
+    }
+
+    async function fetchVisitors() {
+      try {
+        const res = await fetch('/api/db/visitors');
+        if (!res.ok) return;
+        const data = await res.json();
+        const tbody = document.getElementById('visitorsTableBody');
+        
+        if (!data.visitors || data.visitors.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="6" class="empty-state"><p>No visitors recorded yet.</p><p style="font-size:12px;color:var(--text-dim)">Click "Test New Visitor Entry" above or open any website page!</p></td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = data.visitors.map(v => `
+          <tr>
+            <td style="font-weight:600; color:var(--text-dim);">#${v.id}</td>
+            <td><span class="page-badge">${escapeHtml(v.visited_page)}</span></td>
+            <td><span class="ip-badge">${escapeHtml(v.ip_address)}</span></td>
+            <td class="time-cell">${escapeHtml(v.visited_at)}</td>
+            <td class="browser-cell" title="${escapeHtml(v.user_agent)}">${escapeHtml(v.user_agent)}</td>
+            <td style="color:var(--text-muted); font-size:12px;">${escapeHtml(v.referer || '-')}</td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        console.error("Error fetching visitors:", err);
+      }
+    }
+
+    async function fetchUsers() {
+      try {
+        const res = await fetch('/api/db/users');
+        if (!res.ok) return;
+        const data = await res.json();
+        const tbody = document.getElementById('usersTableBody');
+        
+        if (!data.users || data.users.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" class="empty-state"><p>No users registered yet.</p><p style="font-size:12px;color:var(--text-dim)">Click "Open Login Page" to test signing in!</p></td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = data.users.map(u => `
+          <tr>
+            <td style="font-weight:600; color:var(--text-dim);">#${u.id}</td>
+            <td style="font-weight:600; color:#93c5fd;">${escapeHtml(u.email)}</td>
+            <td>${escapeHtml(u.display_name || '-')}</td>
+            <td class="time-cell">${escapeHtml(u.created_at)}</td>
+            <td class="time-cell" style="color:var(--emerald);">${escapeHtml(u.last_login || '-')}</td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        console.error("Error fetching users:", err);
+      }
+    }
+
+    async function fetchSessions() {
+      try {
+        const res = await fetch('/api/db/sessions');
+        if (!res.ok) return;
+        const data = await res.json();
+        const tbody = document.getElementById('sessionsTableBody');
+        
+        if (!data.sessions || data.sessions.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="8" class="empty-state"><p>No practice sessions logged yet.</p></td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = data.sessions.map(s => `
+          <tr>
+            <td style="font-weight:600; color:var(--text-dim);">#${s.id}</td>
+            <td style="color:#93c5fd;">${escapeHtml(s.user_email)}</td>
+            <td><span class="page-badge">${escapeHtml(s.source)}</span></td>
+            <td>${escapeHtml(s.topic_tags || '-')}</td>
+            <td style="font-weight:600;">${s.problems_solved} (${s.easy_count}E / ${s.medium_count}M / ${s.hard_count}H)</td>
+            <td>${s.minutes_spent} min</td>
+            <td class="time-cell">${escapeHtml(s.session_date)}</td>
+            <td style="color:var(--text-muted); font-size:12px;">${escapeHtml(s.notes || '-')}</td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        console.error("Error fetching sessions:", err);
+      }
+    }
+
+    function refreshAll() {
+      fetchStats();
+      if (currentTab === 'visitors') fetchVisitors();
+      if (currentTab === 'users') fetchUsers();
+      if (currentTab === 'sessions') fetchSessions();
+    }
+
+    function setupTabs() {
+      const tabs = [
+        { btn: document.getElementById('tabVisitors'), panel: document.getElementById('panelVisitors'), name: 'visitors' },
+        { btn: document.getElementById('tabUsers'), panel: document.getElementById('panelUsers'), name: 'users' },
+        { btn: document.getElementById('tabSessions'), panel: document.getElementById('panelSessions'), name: 'sessions' },
+      ];
+
+      tabs.forEach(t => {
+        t.btn.addEventListener('click', () => {
+          tabs.forEach(o => {
+            o.btn.classList.remove('active');
+            o.panel.style.display = 'none';
+          });
+          t.btn.classList.add('active');
+          t.panel.style.display = 'block';
+          currentTab = t.name;
+          refreshAll();
+        });
+      });
+    }
+
+    function setupControls() {
+      document.getElementById('btnRefreshNow').addEventListener('click', () => {
+        refreshAll();
+        showToast('Database records refreshed!');
+      });
+
+      document.getElementById('btnSimulateVisit').addEventListener('click', async () => {
+        try {
+          const samplePages = ['/index.html', '/phase1/html/login.html', '/phase1/html/dashboard.html', '/phase1/html/connectPlatforms.html', '/phase1/html/logSession.html'];
+          const randomPage = samplePages[Math.floor(Math.random() * samplePages.length)];
+          const sampleIPs = ['192.168.1.' + Math.floor(Math.random() * 200 + 10), '10.0.0.' + Math.floor(Math.random() * 250 + 1), '127.0.0.1'];
+          const randomIP = sampleIPs[Math.floor(Math.random() * sampleIPs.length)];
+
+          const res = await fetch('/api/test/visit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              ip: randomIP,
+              page: randomPage,
+              user_agent: navigator.userAgent,
+              referer: 'Simulated Entry'
+            })
+          });
+          const json = await res.json();
+          showToast(`📥 Test entry created on ${randomPage}!`, 'success');
+          refreshAll();
+        } catch (e) {
+          showToast('Failed to simulate visitor: ' + e, 'error');
+        }
+      });
+
+      const refreshSelect = document.getElementById('autoRefreshSelect');
+      const applyInterval = () => {
+        if (autoRefreshTimer) clearInterval(autoRefreshTimer);
+        const ms = parseInt(refreshSelect.value, 10);
+        if (ms > 0) {
+          autoRefreshTimer = setInterval(refreshAll, ms);
+        }
+      };
+
+      refreshSelect.addEventListener('change', applyInterval);
+      applyInterval();
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // Init
+    setupTabs();
+    setupControls();
+    refreshAll();
+  </script>
+</body>
+</html>

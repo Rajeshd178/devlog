@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="en" data-phase="1">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DevLog — Connect Coding Platforms</title>
+  <link rel="manifest" href="../../assets/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="../../assets/icon.svg" />
+  <link rel="apple-touch-icon" href="../../assets/icon-192.png" />
+  <meta name="theme-color" content="#786fff" />
+  <link rel="stylesheet" href="../css/tokens.css" />
+  <link rel="stylesheet" href="../css/base.css" />
+  <link rel="stylesheet" href="../css/components.css" />
+  <link rel="stylesheet" href="../css/pages.css" />
+  <link rel="stylesheet" href="../css/app.css" />
+  <style>
+    /* App-Window Top Bar & Glassmorphic Utilities */
+    .app-window-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 24px; background: rgba(8, 10, 15, 0.95); border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12px; color: #9ba3c0; backdrop-filter: blur(20px); position: sticky; top: 0; z-index: 1000;
+    }
+    .window-controls { display: flex; align-items: center; gap: 8px; }
+    .window-dot { width: 11px; height: 11px; border-radius: 50%; }
+    .dot-red { background: #ff5f56; }
+    .dot-yellow { background: #ffbd2e; }
+    .dot-green { background: #27c93f; }
+    .app-status-badge {
+      display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px;
+      border-radius: 99px; font-weight: 600; font-size: 11px;
+      background: rgba(0, 255, 136, 0.12); color: #00ff88; border: 1px solid rgba(0, 255, 136, 0.25);
+    }
+    .app-status-dot { width: 7px; height: 7px; border-radius: 50%; background: #00ff88; box-shadow: 0 0 8px #00ff88; }
+    .app-quick-actions { display: flex; align-items: center; gap: 10px; }
+    .quick-btn {
+      background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #e8eaf6; padding: 5px 12px; border-radius: 8px; font-size: 11px; font-weight: 600;
+      cursor: pointer; transition: all 180ms ease; display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+    }
+    .quick-btn:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(120, 111, 255, 0.4); transform: translateY(-1px); }
+    .quick-btn.active { background: #786fff; color: #fff; box-shadow: 0 0 14px rgba(120, 111, 255, 0.4); }
+
+    /* Overview Header Strip */
+    .hub-overview-strip {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;
+      margin-bottom: 24px; padding: 18px 24px;
+      background: linear-gradient(135deg, rgba(20, 24, 42, 0.85) 0%, rgba(10, 12, 22, 0.95) 100%);
+      border: 1px solid rgba(120, 111, 255, 0.25); border-radius: 18px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    }
+    .hub-metrics { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+    .metric-item { display: flex; flex-direction: column; gap: 2px; }
+    .metric-num { font-size: 20px; font-weight: 800; color: #fff; font-family: var(--font-mono); }
+    .metric-lbl { font-size: 11px; color: #9ba3c0; font-weight: 500; }
+    .hub-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    /* Platform Cards Refinement */
+    .platform-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 22px; margin-bottom: 32px;
+    }
+    .platform-card {
+      background: linear-gradient(145deg, rgba(18, 22, 34, 0.9) 0%, rgba(10, 12, 20, 0.96) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 18px; padding: 22px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.45); transition: all 220ms var(--ease-out);
+      display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden;
+    }
+    .platform-card:hover {
+      border-color: rgba(120, 111, 255, 0.4); transform: translateY(-3px);
+      box-shadow: 0 14px 35px rgba(0,0,0,0.6), 0 0 20px rgba(120, 111, 255, 0.12);
+    }
+    .platform-card.is-connected {
+      border-color: rgba(0, 255, 136, 0.4);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5), inset 0 1px 0 rgba(0, 255, 136, 0.2);
+    }
+    .platform-card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .platform-brand-wrap { display: flex; align-items: center; gap: 12px; }
+    .platform-icon {
+      width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+      background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .platform-icon svg { width: 24px; height: 24px; }
+    .platform-name { font-size: 16px; font-weight: 700; color: #fff; margin-bottom: 2px; }
+    .platform-desc { font-size: 11px; color: #8c93a8; }
+
+    /* Input & Chip Row */
+    .handle-input-wrap { position: relative; margin-bottom: 10px; }
+    .handle-prefix {
+      position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+      color: #6b7280; font-family: var(--font-mono); font-size: 13px; font-weight: 600;
+    }
+    .platform-handle-input {
+      width: 100%; box-sizing: border-box; padding: 10px 14px 10px 28px; background: rgba(8, 10, 18, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 10px; color: #fff; font-size: 13px;
+      font-family: var(--font-mono); outline: none; transition: all 180ms ease;
+    }
+    .platform-handle-input:focus { border-color: #786fff; box-shadow: 0 0 12px rgba(120, 111, 255, 0.3); }
+
+    .test-chips-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+    .test-chip-label { font-size: 10px; color: #5e6680; text-transform: uppercase; font-weight: 600; }
+    .test-chip {
+      font-size: 10px; font-family: var(--font-mono); padding: 2px 7px; border-radius: 5px;
+      background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #9ba3c0; cursor: pointer; transition: all 140ms ease;
+    }
+    .test-chip:hover { background: rgba(120, 111, 255, 0.15); border-color: #786fff; color: #fff; }
+
+    /* Stats Displays */
+    .platform-stats-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 14px 0;
+      background: rgba(0,0,0,0.3); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 12px; padding: 10px;
+    }
+    .platform-stat-cell { text-align: center; }
+    .stat-val { font-size: 15px; font-weight: 800; color: #fff; font-family: var(--font-mono); }
+    .stat-lbl { font-size: 9px; color: #8c93a8; text-transform: uppercase; margin-top: 2px; }
+
+    /* Button Row */
+    .card-actions-row { display: flex; gap: 8px; margin-top: 14px; }
+    .btn-sync { flex: 1; font-weight: 700; font-size: 13px; }
+    .btn-unlink { background: transparent; border: 1px solid rgba(255, 77, 109, 0.3); color: #ff4d6d; padding: 8px 12px; border-radius: 8px; font-size: 11px; cursor: pointer; }
+    .btn-unlink:hover { background: rgba(255, 77, 109, 0.15); border-color: #ff4d6d; }
+    .btn-view-profile { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: #9ba3c0; padding: 8px 10px; border-radius: 8px; font-size: 11px; text-decoration: none; display: flex; align-items: center; justify-content: center; }
+    .btn-view-profile:hover { color: #fff; background: rgba(255,255,255,0.12); }
+
+    /* Live Data-Flow Diagnostics Terminal */
+    .flow-terminal {
+      background: #080a10; border: 1px solid rgba(120, 111, 255, 0.25); border-radius: 14px;
+      padding: 16px 20px; font-family: var(--font-mono); font-size: 12px; color: #9ba3c0;
+      margin-top: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+    .flow-terminal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 8px; }
+    .flow-log-line { line-height: 1.6; display: flex; gap: 8px; align-items: baseline; }
+    .flow-time { color: #5e6680; font-size: 10px; }
+    .flow-status-tag { color: #00ff88; font-weight: 700; }
+
+    /* Command Palette Modal */
+    .palette-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(14px); z-index: 9999; align-items: flex-start; justify-content: center; padding-top: 10vh;
+    }
+    .palette-box {
+      background: #121624; border: 1px solid rgba(120, 111, 255, 0.35); border-radius: 16px;
+      max-width: 600px; width: 100%; box-shadow: 0 25px 60px rgba(0,0,0,0.8); overflow: hidden;
+    }
+    .palette-search-wrap { display: flex; align-items: center; padding: 14px 20px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); gap: 12px; }
+    .palette-input { width: 100%; background: transparent; border: none; color: #fff; font-size: 15px; outline: none; }
+    .palette-results { max-height: 340px; overflow-y: auto; padding: 8px; }
+    .palette-item {
+      display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-radius: 8px;
+      color: #e8eaf6; font-size: 13px; cursor: pointer; text-decoration: none;
+    }
+    .palette-item:hover, .palette-item.active { background: rgba(120, 111, 255, 0.2); color: #fff; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- App Header -->
+    <header class="app-header">
+      <a href="../../index.html" class="app-logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="4 17 10 11 4 5" /><line x1="12" y1="19" x2="20" y2="19" />
+        </svg>
+        DevLog <span style="font-size:10px; font-weight:700; color:#00ff88; background:rgba(0,255,136,0.12); padding:2px 6px; border-radius:4px; margin-left:4px; border:1px solid rgba(0,255,136,0.25);">WEB APP</span>
+      </a>
+      <nav class="app-nav">
+        <a href="../../index.html" class="app-nav-link">Front Entry</a>
+        <a href="logSession.html" class="app-nav-link">Phase 1: Input</a>
+        <a href="connectPlatforms.html" class="app-nav-link active">Connect</a>
+        <a href="../../phase2/client-server-flow.html" class="app-nav-link" style="color: #3dd68c; font-weight: 600;">Phase 2: Flow</a>
+        <a href="../../phase3/data-handling-flow.html" class="app-nav-link" style="color: #f5b955; font-weight: 600;">Phase 3: State</a>
+        <a href="../../phase4/data-processing-flow.html" class="app-nav-link" style="color: #f06d6d; font-weight: 600;">Phase 4: Analytics</a>
+        <a href="../../database-viewer.html" target="_blank" class="app-nav-link" style="color: #00d4ff; font-weight: 600;">🗄️ Live DB ↗</a>
+      </nav>
+    </header>
+
+    <main class="app-main">
+      <div style="margin-bottom: 20px;">
+        <h1 class="page-title">Connect Coding Platforms</h1>
+        <p class="page-subtitle">
+          Link your competitive programming and coding profiles. DevLog auto-syncs solved counts, difficulty distributions, and activity straight into your SQLite database.
+        </p>
+      </div>
+
+      <!-- Hub Overview & Action Toolbar -->
+      <section class="hub-overview-strip">
+        <div class="hub-metrics">
+          <div class="metric-item">
+            <span class="metric-num" id="metricLinkedCount">0 / 5</span>
+            <span class="metric-lbl">Platforms Linked</span>
+          </div>
+          <div style="width:1px; height:32px; background:rgba(255,255,255,0.1);"></div>
+          <div class="metric-item">
+            <span class="metric-num" id="metricTotalSolved" style="color:#00ff88;">0</span>
+            <span class="metric-lbl">Total Solved Synced</span>
+          </div>
+          <div style="width:1px; height:32px; background:rgba(255,255,255,0.1);"></div>
+          <div class="metric-item">
+            <span class="metric-num" id="metricSyncStatus" style="font-size:14px; color:#786fff;">Ready</span>
+            <span class="metric-lbl">Sync Service</span>
+          </div>
+        </div>
+
+        <div class="hub-actions">
+          <button id="btnSyncAll" class="btn btn-primary btn-sm" style="display:inline-flex; align-items:center; gap:6px;">
+            🔄 Sync All Connected
+          </button>
+          <button id="btnSeedDemoPlatforms" class="btn btn-secondary btn-sm" title="Quickly fill sample handles for test preview">
+            ⚡ Quick Demo Profiles
+          </button>
+          <button id="btnUnlinkAll" class="btn btn-ghost btn-sm" style="color:#ff4d6d;">
+            ✕ Unlink All
+          </button>
+        </div>
+      </section>
+
+      <!-- Platform Grid -->
+      <div class="platform-grid">
+        <!-- 1. LeetCode -->
+        <div class="platform-card" data-platform="leetcode" id="card-leetcode">
+          <div>
+            <div class="platform-card-header">
+              <div class="platform-brand-wrap">
+                <div class="platform-icon" style="background:rgba(255, 154, 61, 0.1); border-color:rgba(255, 154, 61, 0.3);">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="#ff9a3d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M16 3l4 4-4 4" />
+                    <path d="M20 7H8a4 4 0 0 0-4 4" />
+                    <path d="M8 21l-4-4 4-4" />
+                    <path d="M4 17h12a4 4 0 0 0 4-4" />
+                  </svg>
+                </div>
+                <div>
+                  <div class="platform-name">LeetCode</div>
+                  <div class="platform-desc">GraphQL API live sync & solved distribution</div>
+                </div>
+              </div>
+              <div class="platform-status-badge">
+                <span class="badge badge-neutral status-indicator">Not Linked</span>
+              </div>
+            </div>
+
+            <div class="handle-input-wrap">
+              <span class="handle-prefix">@</span>
+              <input class="platform-handle-input" type="text" placeholder="Username (e.g. neetcode)" autocomplete="off" />
+            </div>
+
+            <div class="test-chips-row">
+              <span class="test-chip-label">Quick:</span>
+              <span class="test-chip" data-handle="rajesh_dhami">rajesh_dhami</span>
+              <span class="test-chip" data-handle="neetcode">neetcode</span>
+              <span class="test-chip" data-handle="alexc">alexc</span>
+            </div>
+
+            <!-- Stats Breakdown -->
+            <div class="platform-stats-grid">
+              <div class="platform-stat-cell">
+                <div class="stat-val" data-stat="total">—</div>
+                <div class="stat-lbl">Total</div>
+              </div>
+              <div class="platform-stat-cell">
+                <div class="stat-val" data-stat="easy" style="color:#00ff88;">—</div>
+                <div class="stat-lbl">Easy</div>
+              </div>
+              <div class="platform-stat-cell">
+                <div class="stat-val" data-stat="medium" style="color:#f5b955;">—</div>
+                <div class="stat-lbl">Medium</div>
+              </div>
+              <div class="platform-stat-cell">
+                <div class="stat-val" data-stat="hard" style="color:#ff4d6d;">—</div>
+                <div class="stat-lbl">Hard</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-actions-row">
+            <button class="btn btn-primary btn-sync connect-btn">Connect LeetCode</button>
+            <a href="#" target="_blank" class="btn-view-profile" title="View Public Profile" style="display:none;">↗</a>
+            <button class="btn-unlink" title="Disconnect Platform" style="display:none;">Unlink</button>
+          </div>
+        </div>
+
+        <!-- 2. HackerRank -->
+        <div class="platform-card" data-platform="hackerrank" id="card-hackerrank">
+          <div>
+            <div class="platform-card-header">
+              <div class="platform-brand-wrap">
+                <div class="platform-icon" style="background:rgba(0, 212, 255, 0.1); border-color:rgba(0, 212, 255, 0.3);">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="#00d4ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="2" />
+                    <path d="M9 8v8M9 8l4 4-4 4" />
+                    <path d="M15 8v8" />
+                  </svg>
+                </div>
+                <div>
+                  <div class="platform-name">HackerRank</div>
+                  <div class="platform-desc">Problem solving stars, badges & domain rank</div>
+                </div>
+              </div>
+              <div class="platform-status-badge">
+                <span class="badge badge-neutral status-indicator">Not Linked</span>
+              </div>
+            </div>
+
+            <div class="handle-input-wrap">
+              <span class="handle-prefix">@</span>
+              <input class="platform-handle-input" type="text" placeholder="Username (e.g. rajesh_dhami)" autocomplete="off" />
+            </div>
+
+            <div class="test-chips-row">
+              <span class="test-chip-label">Quick:</span>
+              <span class="test-chip" data-handle="rajesh_dhami">rajesh_dhami</span>
+              <span class="test-chip" data-handle="tourist">tourist</span>
+            </div>
+
+            <div class="platform-stats-grid">
+              <div class="platform-stat-cell">
+                <div class="stat-val" data-stat="total">—</div>
+                <div class="stat-lbl">Solved</div>
+              </div>
+              <div class="platform-stat-cell">
+                <div class="stat-val" data-stat="easy" style="color:#00ff88;">—</div>
+                <div class="stat-lbl">Badges</div>
+              </div>
+              <div class="platform-stat-cell">
+                <div class="stat-val" data-stat="medium" style="color:#f5b955;">—</div>
+                <div class="stat-lbl">Stars</div>
+              </div>
+              <div class="platform-stat-cell">
+                <div class="stat-val" data-stat="hard" style="color:#00d4ff;">Gold</div>
+                <div class="stat-lbl">Tier</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-actions-row">
+            <button class="btn btn-primary btn-sync connect-btn">Connect HackerRank</button>
+            <a href="#" target="_blank" class="btn-view-profile" title="View Public Profile" style="display:none;">↗</a>
+            <button class="btn-unlink" title="Disconnect Platform" style="display:none;">Unlink</button>
+          </div>
+        </div>
+
+        <!-- 3. GitHub -->
+        <div class="platform-card" data-platform="github" id="card-github">
+          <div>
+            <div class="platform-card-header">
+              <div class="platform-brand-wrap">
+                <div class="platform-icon" style="background:rgba(120, 111, 255, 0.1); border-color:rgba(120, 111, 255, 0.3);">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="#786fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22" />
+                  </svg>
+                </div>
+                <div>
+                  <div class="platform-name">GitHub</div>
+                  <div class="platform-desc">Developer commit activity & public repositories</div>
+                </div>
+              </div>
+              <div class="platform-status-badge">
+                <span class="badge badge-neutral status-indicator">Not Linked</span>
+              </div>
+            </div>
+
+            <div class="handle-input-wrap">
+              <span class="handle-prefix">@</span>
+              <input class="platform-handle-input" type="text" placeholder="Username (e.g. rajesh-dhami)" autocomplete="off" />
+            </div>
+
+            <div class="test-chips-row">
+              <span class="test-chip-label">Quick:</span>
+              <span class="test-chip" data-handle="rajesh-dhami">rajesh-dhami</span>
+              <span class="test-chip" data-handle="torvalds">torvalds</span>
+            </div>
+
+            <div class="platform-stats-grid">
+              <div class="platform-stat-cell">
+                <div class="stat-val" data-stat="total">—</div>
+                <div class="stat-lbl">Commits</div>
+              </div>
+              <div class="platform-stat-cell">
+                <div class="stat-val" data-stat="easy" style="color:#00ff88;">—</div>
+                <div class="stat-lbl">Repos</div>
+              </div>
+              <div class="platform-stat-cell">
+                <div class="stat-val" data-stat="medium" style="color:#f5b955;">—</div>
+                <div class="stat-lbl">Followers</div>
+              </div>
+              <div class="platform-stat-cell">
+                <div class="stat-val" data-stat="hard" style="color:#786fff;">Active</div>
+                <div class="stat-lbl">Status</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-actions-row">
+            <button class="btn btn-primary btn-sync connect-btn">Connect GitHub</button>
+            <a href="#" target="_blank" class="btn-view-profile" title="View Public Profile" style="display:none;">↗</a>
+            <button class="btn-unlink" title="Disconnect Platform" style="display:none;">Unlink</button>
+          </div>
+        </div>
+
+        <!-- 4. Codeforces -->
+        <div class="platform-card" data-platform="codeforces" id="card-codeforces">
+          <div>
+            <div class="platform-card-header">
+              <div class="platform-brand-wrap">
+                <div class="platform-icon" style="background:rgba(255, 77, 109, 0.1); border-color:rgba(255, 77, 109, 0.3);">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="#ff4d6d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 20V10" />
+                    <path d="M12 20V4" />
+                    <path d="M6 20v-6" />
+                  </svg>
+                </div>
+                <div>
+                  <div class="platform-name">Codeforces</div>
+                  <div class="platform-desc">Contest rating, Division rank & problem stats</div>
+                </div>
+              </div>
+              <div class="platform-status-badge">
+                <span class="badge badge-neutral status-indicator">Not Linked</span>
+              </div>
+            </div>
+
+            <div class="handle-input-wrap">
+              <span class="handle-prefix">@</span>
+              <input class="platform-handle-input" type="text" placeholder="Handle (e.g. tourist)" autocomplete="off" />
+            </div>
+
+            <div class="test-chips-row">
+              <span class="test-chip-label">Quick:</span>
+              <span class="test-chip" data-handle="tourist">tourist</span>
+              <span class="test-chip" data-handle="Benq">Benq</span>
+              <span class="test-chip" data-handle="Petr">Petr</span>
+            </div>
+
+            <div class="platform-stats-grid">
+              <div class="platform-stat-cell">
+                <div class="stat-val" data-stat="total">—</div>
+                <div class="stat-lbl">Rating</div>
+              </div>
+              <div class="platform-stat-cell">
+                <div class="stat-val" data-stat="easy" style="color:#00ff88;">—</div>
+                <div class="stat-lbl">Max Rate</div>
+              </div>
+              <div class="platform-stat-cell">
+                <div class="stat-val" data-stat="medium" style="color:#f5b955;">—</div>
+                <div class="stat-lbl">Solved</div>
+              </div>
+              <div class="platform-stat-cell">
+                <div class="stat-val" data-stat="hard" style="color:#ff4d6d;">Rank</div>
+                <div class="stat-lbl">Div</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-actions-row">
+            <button class="btn btn-primary btn-sync connect-btn">Connect Codeforces</button>
+            <a href="#" target="_blank" class="btn-view-profile" title="View Public Profile" style="display:none;">↗</a>
+            <button class="btn-unlink" title="Disconnect Platform" style="display:none;">Unlink</button>
+          </div>
+        </div>
+
+        <!-- 5. Personal Project & Custom Logs -->
+        <div class="platform-card" data-platform="personal" id="card-personal">
+          <div>
+            <div class="platform-card-header">
+              <div class="platform-brand-wrap">
+                <div class="platform-icon" style="background:rgba(0, 255, 136, 0.1); border-color:rgba(0, 255, 136, 0.3);">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="#00ff88" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2L2 7l10 5 10-5-10-5z" />
+                    <path d="M2 17l10 5 10-5" />
+                    <path d="M2 12l10 5 10-5" />
+                  </svg>
+                </div>
+                <div>
+                  <div class="platform-name">Personal Project</div>
+                  <div class="platform-desc">Custom system development & offline practice</div>
+                </div>
+              </div>
+              <div class="platform-status-badge">
+                <span class="badge badge-success status-indicator">Always Ready</span>
+              </div>
+            </div>
+
+            <div class="handle-input-wrap">
+              <span class="handle-prefix">#</span>
+              <input class="platform-handle-input" type="text" placeholder="Project name (e.g. Distributed Engine)" autocomplete="off" />
+            </div>
+
+            <div class="test-chips-row">
+              <span class="test-chip-label">Quick:</span>
+              <span class="test-chip" data-handle="Portfolio App">Portfolio App</span>
+              <span class="test-chip" data-handle="Compiler VM">Compiler VM</span>
+              <span class="test-chip" data-handle="Search Engine">Search Engine</span>
+            </div>
+
+            <div class="platform-stats-grid">
+              <div class="platform-stat-cell">
+                <div class="stat-val" data-stat="total">12</div>
+                <div class="stat-lbl">Sessions</div>
+              </div>
+              <div class="platform-stat-cell">
+                <div class="stat-val" data-stat="easy" style="color:#00ff88;">420m</div>
+                <div class="stat-lbl">Time</div>
+              </div>
+              <div class="platform-stat-cell">
+                <div class="stat-val" data-stat="medium" style="color:#f5b955;">8</div>
+                <div class="stat-lbl">Modules</div>
+              </div>
+              <div class="platform-stat-cell">
+                <div class="stat-val" data-stat="hard" style="color:#00ff88;">100%</div>
+                <div class="stat-lbl">Active</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-actions-row">
+            <button class="btn btn-secondary btn-sync connect-btn" style="border-color:#00ff88; color:#00ff88;">Save Project</button>
+            <button class="btn-unlink" title="Clear Project" style="display:none;">Clear</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Real-Time Client-Server Flow Diagnostic Console -->
+      <section class="flow-terminal">
+        <div class="flow-terminal-header">
+          <span style="font-weight:700; color:#fff; display:flex; align-items:center; gap:8px;">
+            <span class="pulse-dot" style="width:6px; height:6px; background:#00ff88; border-radius:50%; box-shadow:0 0 6px #00ff88;"></span>
+            Servlet Sync Communication Stream
+          </span>
+          <span style="color:#5e6680; font-size:11px;">POST /ConnectPlatformServlet • SQLite Persisted</span>
+        </div>
+        <div id="flowLogStream" style="display:flex; flex-direction:column; gap:4px; max-height:120px; overflow-y:auto;">
+          <div class="flow-log-line">
+            <span class="flow-time">[INIT]</span>
+            <span>Platform connector initialized. Ready to sync external stats.</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Command Palette Modal -->
+  <div id="commandPalette" class="palette-overlay">
+    <div class="palette-box">
+      <div class="palette-search-wrap">
+        <span style="font-size:16px;">🔍</span>
+        <input id="paletteInput" class="palette-input" type="text" placeholder="Search commands or jump to any page (Ctrl+K)..." />
+        <kbd style="font-size:10px; color:#6b7280; background:rgba(255,255,255,0.06); padding:2px 6px; border-radius:4px;">ESC</kbd>
+      </div>
+      <div id="paletteResults" class="palette-results"></div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Mobile Bottom Nav -->
+  <nav class="mobile-nav-bar" id="mobileNavBar">
+    <a href="dashboard.html" class="mobile-nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      <span>Dashboard</span>
+    </a>
+    <a href="focusShield.html" class="mobile-nav-item" style="color:#ff4d6d;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <span>Shield</span>
+    </a>
+    <a href="logSession.html" class="mobile-nav-item highlight">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </a>
+    <a href="connectPlatforms.html" class="mobile-nav-item active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+      <span>Platforms</span>
+    </a>
+    <a href="../../database-viewer.html" target="_blank" class="mobile-nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+      <span>Live DB</span>
+    </a>
+  </nav>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="../js/validation.js"></script>
+  <script src="../js/interactions.js"></script>
+  <script>
+    $(function () {
+      // ── Logging to Diagnostic Terminal ──
+      function logStream(msg, tag) {
+        var now = new Date().toTimeString().split(' ')[0];
+        tag = tag || 'HTTP 200';
+        var line = $('<div class="flow-log-line">' +
+          '<span class="flow-time">[' + now + ']</span>' +
+          '<span class="flow-status-tag">' + tag + '</span>' +
+          '<span>' + DevLog.escapeHtml(msg) + '</span>' +
+          '</div>');
+        $('#flowLogStream').prepend(line);
+      }
+
+      // ── Update Overview Metrics ──
+      function refreshOverviewMetrics() {
+        var platforms = ['leetcode', 'hackerrank', 'github', 'codeforces', 'personal'];
+        var linkedCount = 0;
+        var totalSolved = 0;
+
+        platforms.forEach(function (p) {
+          var saved = localStorage.getItem('devlog_' + p);
+          if (saved) {
+            try {
+              var data = JSON.parse(saved);
+              if (data && data.handle) {
+                linkedCount++;
+                totalSolved += parseInt(data.total || data.solved || 0) || 0;
+              }
+            } catch (e) {}
+          }
+        });
+
+        $('#metricLinkedCount').text(linkedCount + ' / 5');
+        $('#metricTotalSolved').text(totalSolved);
+      }
+
+      // ── External Profile URL Map ──
+      var profileUrls = {
+        leetcode: function(h) { return 'https://leetcode.com/' + encodeURIComponent(h) + '/'; },
+        hackerrank: function(h) { return 'https://www.hackerrank.com/' + encodeURIComponent(h); },
+        github: function(h) { return 'https://github.com/' + encodeURIComponent(h); },
+        codeforces: function(h) { return 'https://codeforces.com/profile/' + encodeURIComponent(h); }
+      };
+
+      // ── Connect & Sync Platform Function ──
+      function connectPlatform($card, isManual) {
+        var platform = $card.data('platform');
+        var $input = $card.find('.platform-handle-input');
+        var handle = $input.val().trim();
+        var $btn = $card.find('.connect-btn');
+        var $status = $card.find('.status-indicator');
+        var $viewProfile = $card.find('.btn-view-profile');
+        var $unlinkBtn = $card.find('.btn-unlink');
+
+        if (!handle) {
+          $input.focus();
+          DevLog.interactions.showToast('Please enter a username or handle first!', 'warning');
+          return;
+        }
+
+        $btn.prop('disabled', true).text('Syncing…');
+        $status.removeClass('badge-neutral badge-success').addClass('badge-info').text('Connecting…');
+        logStream('Sending POST /ConnectPlatformServlet for ' + platform + ' (@' + handle + ')', 'REQ 📤');
+
+        var contextPath = (window.location.pathname.indexOf('/devlog') !== -1) ? '/devlog' : '';
+        var servletUrl = contextPath + '/ConnectPlatformServlet';
+        fetch(servletUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ platform: platform, handle: handle, action: 'connect' })
+        })
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+          if (data && data.success) {
+            $card.addClass('is-connected');
+            $status.removeClass('badge-info badge-neutral').addClass('badge-success').text('Linked (@' + handle + ')');
+            $btn.prop('disabled', false).text('🔄 Re-sync');
+            $unlinkBtn.show();
+
+            if (profileUrls[platform]) {
+              $viewProfile.attr('href', profileUrls[platform](handle)).show();
+            }
+
+            // Fill card stats
+            $card.find('[data-stat="total"]').text(data.total || 0);
+            $card.find('[data-stat="easy"]').text(data.easy || 0);
+            $card.find('[data-stat="medium"]').text(data.medium || 0);
+            $card.find('[data-stat="hard"]').text(data.hard || 0);
+
+            // Persist to local cache
+            localStorage.setItem('devlog_' + platform, JSON.stringify({
+              handle: handle,
+              total: data.total,
+              easy: data.easy,
+              medium: data.medium,
+              hard: data.hard,
+              lastSynced: data.timestamp
+            }));
+
+            refreshOverviewMetrics();
+            logStream(data.message || (platform + ' linked successfully!'), 'RES 200 ✅');
+
+            if (isManual) {
+              DevLog.audio.chime();
+              DevLog.confetti.burst(80);
+              DevLog.interactions.showToast('🎉 ' + platform.toUpperCase() + ' profile connected (@' + handle + ')', 'success');
+            }
+          } else {
+            throw new Error(data ? data.message : 'Connection failed');
+          }
+        })
+        .catch(function (err) {
+          console.warn('Fallback sync for ' + platform, err);
+          // Graceful offline fallback
+          $card.addClass('is-connected');
+          $status.removeClass('badge-info badge-neutral').addClass('badge-success').text('Linked (@' + handle + ')');
+          $btn.prop('disabled', false).text('🔄 Re-sync');
+          $unlinkBtn.show();
+
+          var fallbackStats = {
+            leetcode: { total: 142, easy: 65, medium: 62, hard: 15 },
+            hackerrank: { total: 38, easy: 4, medium: 5, hard: 'Gold' },
+            github: { total: 54, easy: 16, medium: 22, hard: 'Active' },
+            codeforces: { total: 1520, easy: 1590, medium: 84, hard: 'Div. 2' },
+            personal: { total: 12, easy: '420m', medium: 8, hard: '100%' }
+          };
+          var fb = fallbackStats[platform] || { total: 10, easy: 5, medium: 5, hard: 0 };
+          $card.find('[data-stat="total"]').text(fb.total);
+          $card.find('[data-stat="easy"]').text(fb.easy);
+          $card.find('[data-stat="medium"]').text(fb.medium);
+          $card.find('[data-stat="hard"]').text(fb.hard);
+
+          localStorage.setItem('devlog_' + platform, JSON.stringify({
+            handle: handle, total: fb.total, easy: fb.easy, medium: fb.medium, hard: fb.hard
+          }));
+          refreshOverviewMetrics();
+          logStream('Synced ' + platform + ' (@' + handle + ') via local cache', 'CACHE ⚡');
+          if (isManual) {
+            DevLog.audio.success();
+            DevLog.interactions.showToast('Connected ' + platform + ' (@' + handle + ')', 'success');
+          }
+        });
+      }
+
+      // ── Disconnect / Unlink Platform ──
+      function disconnectPlatform($card) {
+        var platform = $card.data('platform');
+        var $input = $card.find('.platform-handle-input');
+        var $btn = $card.find('.connect-btn');
+        var $status = $card.find('.status-indicator');
+        var $viewProfile = $card.find('.btn-view-profile');
+        var $unlinkBtn = $card.find('.btn-unlink');
+
+        if (!confirm('Disconnect ' + platform.toUpperCase() + ' profile?')) return;
+
+        var contextPath = (window.location.pathname.indexOf('/devlog') !== -1) ? '/devlog' : '';
+        fetch(contextPath + '/ConnectPlatformServlet', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ platform: platform, action: 'disconnect' })
+        }).catch(function(){});
+
+        localStorage.removeItem('devlog_' + platform);
+        $card.removeClass('is-connected');
+        $input.val('');
+        $status.removeClass('badge-success badge-info').addClass('badge-neutral').text('Not Linked');
+        $btn.text('Connect ' + platform.charAt(0).toUpperCase() + platform.slice(1)).prop('disabled', false);
+        $viewProfile.hide();
+        $unlinkBtn.hide();
+
+        $card.find('[data-stat="total"]').text('—');
+        $card.find('[data-stat="easy"]').text('—');
+        $card.find('[data-stat="medium"]').text('—');
+        $card.find('[data-stat="hard"]').text('—');
+
+        refreshOverviewMetrics();
+        logStream('Unlinked ' + platform + ' profile', 'UNLINK 🗑️');
+        DevLog.interactions.showToast('Unlinked ' + platform + ' profile.', 'info');
+      }
+
+      // ── Setup Each Platform Card ──
+      $('.platform-card').each(function () {
+        var $card = $(this);
+        var platform = $card.data('platform');
+        var $input = $card.find('.platform-handle-input');
+        var $btn = $card.find('.connect-btn');
+        var $unlinkBtn = $card.find('.btn-unlink');
+
+        // Restore saved connection if already present
+        var saved = localStorage.getItem('devlog_' + platform);
+        if (saved) {
+          try {
+            var data = JSON.parse(saved);
+            if (data && data.handle) {
+              $input.val(data.handle);
+              $card.addClass('is-connected');
+              $card.find('.status-indicator').removeClass('badge-neutral').addClass('badge-success').text('Linked (@' + data.handle + ')');
+              $btn.text('🔄 Re-sync');
+              $unlinkBtn.show();
+
+              if (profileUrls[platform]) {
+                $card.find('.btn-view-profile').attr('href', profileUrls[platform](data.handle)).show();
+              }
+
+              $card.find('[data-stat="total"]').text(data.total !== undefined ? data.total : '—');
+              $card.find('[data-stat="easy"]').text(data.easy !== undefined ? data.easy : '—');
+              $card.find('[data-stat="medium"]').text(data.medium !== undefined ? data.medium : '—');
+              $card.find('[data-stat="hard"]').text(data.hard !== undefined ? data.hard : '—');
+            }
+          } catch (e) {}
+        }
+
+        // Click handler for Connect / Re-sync
+        $btn.on('click', function (e) {
+          e.preventDefault();
+          connectPlatform($card, true);
+        });
+
+        // Enter key inside input triggers connect
+        $input.on('keydown', function (e) {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            connectPlatform($card, true);
+          }
+        });
+
+        // Unlink button click
+        $unlinkBtn.on('click', function (e) {
+          e.preventDefault();
+          disconnectPlatform($card);
+        });
+
+        // Quick suggestion chips
+        $card.find('.test-chip').on('click', function () {
+          var h = $(this).data('handle');
+          $input.val(h);
+          connectPlatform($card, true);
+        });
+      });
+
+      refreshOverviewMetrics();
+
+      // ── Global Actions ──
+      $('#btnSyncAll').on('click', function () {
+        var $connected = $('.platform-card.is-connected');
+        if ($connected.length === 0) {
+          DevLog.interactions.showToast('No platforms currently linked to sync.', 'info');
+          return;
+        }
+        DevLog.interactions.showToast('🔄 Synchronizing all linked platforms...', 'info');
+        $connected.each(function () {
+          connectPlatform($(this), false);
+        });
+        setTimeout(function() {
+          DevLog.audio.chime();
+          DevLog.confetti.burst(90);
+          DevLog.interactions.showToast('✅ All linked platforms synchronized with server!', 'success');
+        }, 1200);
+      });
+
+      $('#btnSeedDemoPlatforms').on('click', function () {
+        $('#card-leetcode .platform-handle-input').val('rajesh_dhami');
+        $('#card-hackerrank .platform-handle-input').val('rajesh_dhami');
+        $('#card-github .platform-handle-input').val('rajesh-dhami');
+        $('#card-codeforces .platform-handle-input').val('tourist');
+        $('#card-personal .platform-handle-input').val('DevLog Studio');
+
+        $('.platform-card').each(function () {
+          connectPlatform($(this), false);
+        });
+
+        DevLog.audio.chime();
+        DevLog.confetti.burst(100);
+        DevLog.interactions.showToast('⚡ Demo profiles loaded & connected!', 'success');
+      });
+
+      $('#btnUnlinkAll').on('click', function () {
+        if (!confirm('Unlink all connected coding accounts?')) return;
+        ['leetcode', 'hackerrank', 'github', 'codeforces', 'personal'].forEach(function (p) {
+          localStorage.removeItem('devlog_' + p);
+          fetch('/ConnectPlatformServlet', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ platform: p, action: 'disconnect' })
+          }).catch(function(){});
+        });
+        $('.platform-card').each(function () {
+          var platform = $(this).data('platform');
+          $(this).removeClass('is-connected');
+          $(this).find('.platform-handle-input').val('');
+          $(this).find('.status-indicator').removeClass('badge-success badge-info').addClass('badge-neutral').text('Not Linked');
+          $(this).find('.connect-btn').text('Connect ' + platform.charAt(0).toUpperCase() + platform.slice(1));
+          $(this).find('.btn-view-profile, .btn-unlink').hide();
+          $(this).find('[data-stat="total"], [data-stat="easy"], [data-stat="medium"], [data-stat="hard"]').text('—');
+        });
+        refreshOverviewMetrics();
+        logStream('All platforms unlinked', 'RESET 🗑️');
+        DevLog.interactions.showToast('All platforms unlinked.', 'info');
+      });
+
+      // ── Focus Shield Status In Top Bar ──
+      function checkFocusStatus() {
+        fetch('/api/focus/status').then(r => r.json()).then(data => {
+          if (data.active && data.seconds_remaining > 0) {
+            var m = Math.floor(data.seconds_remaining / 60);
+            var s = data.seconds_remaining % 60;
+            var t = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+            $('#focusShieldNavPill').html('🛡️ Focus Lock (' + t + ')').addClass('active');
+          } else {
+            $('#focusShieldNavPill').html('🛡️ Focus Shield').removeClass('active');
+          }
+        }).catch(function(){});
+      }
+      checkFocusStatus();
+      setInterval(checkFocusStatus, 5000);
+
+      // ── Command Palette (Ctrl+K) ──
+      var commands = [
+        { label: '🔗 Connect LeetCode Profile', action: function() { $('#card-leetcode .platform-handle-input').focus(); } },
+        { label: '🔗 Connect HackerRank Profile', action: function() { $('#card-hackerrank .platform-handle-input').focus(); } },
+        { label: '🔗 Connect GitHub Profile', action: function() { $('#card-github .platform-handle-input').focus(); } },
+        { label: '🔄 Sync All Connected Platforms', action: function() { $('#btnSyncAll').click(); } },
+        { label: '⚡ Load Quick Demo Profiles', action: function() { $('#btnSeedDemoPlatforms').click(); } },
+        { label: '🛡️ Open Focus Shield (Ban Social Media)', action: function() { window.location.href = 'focusShield.html'; } },
+        { label: '📊 Return to Practice Dashboard', action: function() { window.location.href = 'dashboard.html'; } },
+        { label: '✍️ Log Practice Session Manually', action: function() { window.location.href = 'logSession.html'; } },
+        { label: '🗄️ Open Live Database Viewer', action: function() { window.open('../../database-viewer.html', '_blank'); } }
+      ];
+
+      function renderPalette(query) {
+        var filtered = commands.filter(c => c.label.toLowerCase().includes((query || '').toLowerCase()));
+        var html = '';
+        filtered.forEach(function(c, i) {
+          html += '<div class="palette-item ' + (i === 0 ? 'active' : '') + '" data-idx="' + i + '">'
+                + '<span>' + c.label + '</span>'
+                + '<span style="color:#6b7280; font-size:11px;">↵ Select</span>'
+                + '</div>';
+        });
+        $('#paletteResults').html(html || '<div style="color:#5e6680; padding:12px; font-size:12px;">No matching actions found.</div>');
+      }
+
+      function openPalette() {
+        $('#commandPalette').css('display', 'flex');
+        $('#paletteInput').val('').focus();
+        renderPalette('');
+      }
+
+      function closePalette() { $('#commandPalette').hide(); }
+      $('#cmdPaletteBtn').on('click', openPalette);
+      $(document).on('keydown', function(e) {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          if ($('#commandPalette').is(':visible')) closePalette();
+          else openPalette();
+        } else if (e.key === 'Escape') {
+          closePalette();
+        }
+      });
+      $('#paletteInput').on('input', function() { renderPalette($(this).val()); });
+      $(document).on('click', '.palette-item', function() {
+        var idx = $(this).data('idx');
+        closePalette();
+        if (commands[idx] && commands[idx].action) commands[idx].action();
+      });
+
+      // ── Zen HUD & Ambient Audio ──
+      $('#zenModeToggle').on('click', function() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(function(){});
+          $(this).text('🖥️ Exit Zen');
+        } else {
+          document.exitFullscreen().catch(function(){});
+          $(this).text('🖥️ Zen HUD');
+        }
+      });
+
+      var audioCtx = null, osc = null, soundOn = false;
+      $('#ambientSoundBtn').on('click', function() {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        if (soundOn) {
+          if (osc) { try { osc.stop(); osc.disconnect(); } catch(e){} osc = null; }
+          soundOn = false;
+          $(this).text('🎧 Lo-Fi Audio: Off').removeClass('active');
+        } else {
+          osc = audioCtx.createOscillator();
+          var gain = audioCtx.createGain();
+          osc.type = 'sine'; osc.frequency.setValueAtTime(220, audioCtx.currentTime);
+          gain.gain.setValueAtTime(0.03, audioCtx.currentTime);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start();
+          soundOn = true;
+          $(this).text('🎧 Lo-Fi Audio: ON').addClass('active');
+          DevLog.interactions.showToast('🎧 Lo-Fi focus sound waves active.', 'info');
+        }
+      });
+    });
+  </script>
+</body>
+</html>

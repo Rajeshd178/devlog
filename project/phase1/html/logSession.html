@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en" data-phase="1">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DevLog — Log Session</title>
+  <link rel="manifest" href="../../assets/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="../../assets/icon.svg" />
+  <link rel="apple-touch-icon" href="../../assets/icon-192.png" />
+  <meta name="theme-color" content="#786fff" />
+  <link rel="stylesheet" href="../css/tokens.css" />
+  <link rel="stylesheet" href="../css/base.css" />
+  <link rel="stylesheet" href="../css/components.css" />
+  <link rel="stylesheet" href="../css/pages.css" />
+  <link rel="stylesheet" href="../css/app.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- App Top Bar -->
+    <header class="app-header">
+      <a href="../../index.html" class="app-logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="4 17 10 11 4 5" /><line x1="12" y1="19" x2="20" y2="19" />
+        </svg>
+        DevLog <span style="font-size:10px; font-weight:700; color:#00ff88; background:rgba(0,255,136,0.12); padding:2px 6px; border-radius:4px; margin-left:4px; border:1px solid rgba(0,255,136,0.25);">WEB APP</span>
+      </a>
+      <nav class="app-nav">
+        <a href="../../index.html" class="app-nav-link">Front Entry</a>
+        <a href="logSession.html" class="app-nav-link active">Phase 1: Input</a>
+        <a href="../../phase2/client-server-flow.html" class="app-nav-link">Phase 2: Flow</a>
+        <a href="../../phase3/data-handling-flow.html" class="app-nav-link">Phase 3: State</a>
+        <a href="../../phase4/data-processing-flow.html" class="app-nav-link">Phase 4: Analytics</a>
+        <a href="../../database-viewer.html" target="_blank" class="app-nav-link" style="color: #00d4ff; font-weight: 600;">🗄️ Live DB ↗</a>
+      </nav>
+    </header>
+
+    <main class="app-main">
+      <h1 class="page-title">Log a Practice Session</h1>
+      <p class="page-subtitle">Record what you worked on. Every session counts toward your streak.</p>
+
+      <div class="log-session-layout">
+        <!-- ---- Form ---- -->
+        <form class="log-session-form card" id="logSessionForm" novalidate>
+          <div class="form-row">
+            <div class="field">
+              <label class="field-label" for="source">Platform / Source</label>
+              <select class="select" id="source" name="source">
+                <option value="personal">Personal Project</option>
+                <option value="leetcode">LeetCode</option>
+                <option value="hackerrank">HackerRank</option>
+                <option value="coursework">Coursework</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label" for="sessionDate">Date</label>
+              <input class="input" type="date" id="sessionDate" name="sessionDate" required />
+              <span class="field-error" id="dateError">Date cannot be in the future.</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label">Topic Tags</label>
+            <div class="tag-input-wrap" id="tagInputWrap">
+              <input class="tag-input" type="text" id="tagInput" placeholder="Type a tag and press Enter…" />
+            </div>
+            <span class="field-hint">Press Enter or comma to add. Click a chip to remove.</span>
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label class="field-label" for="minutes">Time Spent (minutes)</label>
+              <input class="input" type="number" id="minutes" name="minutes"
+                     min="0" max="1440" placeholder="0" />
+              <span class="field-error" id="minutesError">Must be a positive number (max 1440).</span>
+            </div>
+            <div class="field">
+              <label class="field-label" for="problemsSolved">Problems Solved</label>
+              <input class="input" type="number" id="problemsSolved" name="problemsSolved"
+                     min="0" placeholder="0" />
+              <span class="field-error" id="problemsError">Must be a non-negative integer.</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label">Difficulty Breakdown</label>
+            <div class="difficulty-row">
+              <div class="difficulty-item">
+                <label for="easyCount">
+                  <span class="diff-dot easy"></span> Easy
+                </label>
+                <input class="input" type="number" id="easyCount" min="0" placeholder="0" />
+              </div>
+              <div class="difficulty-item">
+                <label for="mediumCount">
+                  <span class="diff-dot medium"></span> Medium
+                </label>
+                <input class="input" type="number" id="mediumCount" min="0" placeholder="0" />
+              </div>
+              <div class="difficulty-item">
+                <label for="hardCount">
+                  <span class="diff-dot hard"></span> Hard
+                </label>
+                <input class="input" type="number" id="hardCount" min="0" placeholder="0" />
+              </div>
+            </div>
+            <span class="field-error" id="difficultyError">Difficulty counts must be non-negative integers.</span>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="notes">Notes (optional)</label>
+            <textarea class="textarea" id="notes" name="notes"
+                      placeholder="What did you work on? What did you learn?"
+                      maxlength="500"></textarea>
+            <span class="field-hint" id="charCounter">0 / 500 characters</span>
+          </div>
+
+          <div class="field-error" id="formError">
+            At least one of time spent or problems solved must be non-zero.
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg" id="logBtn">
+            Save Session
+          </button>
+        </form>
+
+        <!-- ---- Live Preview Panel ---- -->
+        <aside class="session-preview">
+          <div class="session-preview-card">
+            <div class="session-preview-title">Session Preview</div>
+
+            <div class="session-preview-row">
+              <span class="session-preview-label">Source</span>
+              <span class="session-preview-value" id="previewSource">Personal Project</span>
+            </div>
+            <div class="session-preview-row">
+              <span class="session-preview-label">Date</span>
+              <span class="session-preview-value" id="previewDate">—</span>
+            </div>
+            <div class="session-preview-row">
+              <span class="session-preview-label">Time</span>
+              <span class="session-preview-value" id="previewMinutes">0 min</span>
+            </div>
+            <div class="session-preview-row">
+              <span class="session-preview-label">Problems</span>
+              <span class="session-preview-value" id="previewProblems">0</span>
+            </div>
+            <div class="session-preview-row">
+              <span class="session-preview-label">Difficulty</span>
+              <span class="session-preview-value" id="previewDifficulty">—</span>
+            </div>
+            <div class="session-preview-row" style="flex-direction:column; align-items:flex-start; gap:8px;">
+              <span class="session-preview-label">Tags</span>
+              <div class="session-preview-tags" id="previewTags">
+                <span class="session-preview-empty">No tags yet</span>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="../js/validation.js"></script>
+  <script src="../js/interactions.js"></script>
+  <script>
+    $(function () {
+      // ---- Phase 1: Log Session form — validation + live preview + tag input ----
+      // Phase 2 replaces the submit handler with an AJAX POST to LogSessionServlet.
+
+      // Set today's date as default
+      var today = new Date().toISOString().split('T')[0];
+      $('#sessionDate').val(today);
+
+      // ---- Tag input (jQuery chip system) ----
+      DevLog.interactions.initTagInput('#tagInputWrap', '#tagInput', function (tags) {
+        updatePreview();
+      });
+
+      // ---- Character counter ----
+      $('#notes').on('input', function () {
+        var len = $(this).val().length;
+        $('#charCounter').text(len + ' / 500 characters');
+      });
+
+      // ---- Live preview ----
+      function updatePreview() {
+        $('#previewSource').text(
+          $('#source option:selected').text()
+        );
+        $('#previewDate').text($('#sessionDate').val() || '—');
+
+        var mins = parseInt($('#minutes').val(), 10) || 0;
+        $('#previewMinutes').text(mins + ' min');
+
+        var probs = parseInt($('#problemsSolved').val(), 10) || 0;
+        $('#previewProblems').text(probs);
+
+        var e = parseInt($('#easyCount').val(), 10) || 0;
+        var m = parseInt($('#mediumCount').val(), 10) || 0;
+        var h = parseInt($('#hardCount').val(), 10) || 0;
+        if (e + m + h > 0) {
+          $('#previewDifficulty').text(e + 'E / ' + m + 'M / ' + h + 'H');
+        } else {
+          $('#previewDifficulty').text('—');
+        }
+
+        var tags = DevLog.interactions.getTags('#tagInputWrap');
+        var $pt = $('#previewTags');
+        $pt.empty();
+        if (tags.length === 0) {
+          $pt.append('<span class="session-preview-empty">No tags yet</span>');
+        } else {
+          tags.forEach(function (t) {
+            $pt.append('<span class="tag-chip">' + DevLog.escapeHtml(t) + '</span>');
+          });
+        }
+      }
+
+      // Update preview on every field change
+      $('#source, #sessionDate, #minutes, #problemsSolved, #easyCount, #mediumCount, #hardCount')
+        .on('input change', updatePreview);
+      updatePreview();
+
+      // ---- Form submit with validation ----
+      $('#logSessionForm').on('submit', function (e) {
+        e.preventDefault();
+        var valid = true;
+        DevLog.validation.clearErrors(this);
+
+        // Date validation
+        var dateVal = $('#sessionDate').val();
+        if (!dateVal || DevLog.validation.isFutureDate(dateVal)) {
+          $('#sessionDate').addClass('error');
+          $('#dateError').addClass('visible');
+          valid = false;
+        }
+
+        // Minutes validation
+        var minutes = parseInt($('#minutes').val(), 10);
+        if (isNaN(minutes) || minutes < 0 || minutes > 1440) {
+          $('#minutes').addClass('error');
+          $('#minutesError').addClass('visible');
+          valid = false;
+        }
+
+        // Problems validation
+        var problems = parseInt($('#problemsSolved').val(), 10);
+        if (isNaN(problems) || problems < 0) {
+          $('#problemsSolved').addClass('error');
+          $('#problemsError').addClass('visible');
+          valid = false;
+        }
+
+        // At least one of minutes or problems must be nonzero
+        if ((isNaN(minutes) || minutes === 0) && (isNaN(problems) || problems === 0)) {
+          $('#formError').addClass('visible');
+          valid = false;
+        }
+
+        // Difficulty counts validation
+        var e = parseInt($('#easyCount').val(), 10) || 0;
+        var m = parseInt($('#mediumCount').val(), 10) || 0;
+        var h = parseInt($('#hardCount').val(), 10) || 0;
+        if (e < 0 || m < 0 || h < 0) {
+          $('#difficultyError').addClass('visible');
+          valid = false;
+        }
+
+        if (valid) {
+          // Save session to localStorage
+          var sessions = [];
+          try { sessions = JSON.parse(localStorage.getItem('devlog_sessions') || '[]'); } catch(e){}
+          var tags = DevLog.interactions.getTags('#tagInputWrap');
+          var newSession = {
+            id: Date.now(),
+            date: dateVal,
+            dateStr: dateVal,
+            source: $('#source').val(),
+            topic: tags.join(', ') || '—',
+            minutes: minutes || 0,
+            problems: problems || 0,
+            easy: parseInt($('#easyCount').val(), 10) || 0,
+            medium: parseInt($('#mediumCount').val(), 10) || 0,
+            hard: parseInt($('#hardCount').val(), 10) || 0,
+            notes: $('#notes').val()
+          };
+          sessions.unshift(newSession);
+          localStorage.setItem('devlog_sessions', JSON.stringify(sessions));
+
+          // Send real HTTP POST to Phase 2 LogSessionServlet
+          var userObj = {};
+          try { userObj = JSON.parse(localStorage.getItem('devlog_user') || '{}'); } catch(e){}
+          
+          DevLog.interactions.showToast('📤 [HTTP POST] Submitting to LogSessionServlet…', 'info');
+          
+          var contextPath = (window.location.pathname.indexOf('/devlog') !== -1) ? '/devlog' : '';
+          var servletUrl = contextPath + '/LogSessionServlet';
+          fetch(servletUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              user_email: userObj.email || 'user@devlog.app',
+              source: newSession.source,
+              topicTags: newSession.topic,
+              sessionDate: newSession.date,
+              minutes: newSession.minutes,
+              problemsSolved: newSession.problems,
+              easyCount: newSession.easy,
+              mediumCount: newSession.medium,
+              hardCount: newSession.hard,
+              notes: newSession.notes
+            })
+          })
+          .then(function(res) { return res.json(); })
+          .then(function(data) {
+            console.log('[CLIENT-SERVER FLOW] LogSessionServlet response:', data);
+            DevLog.audio.chime();
+            DevLog.confetti.burst(100);
+            DevLog.interactions.showToast('📥 [DYNAMIC RESPONSE 200 OK] Session #' + (data.sessionId || '1') + ' saved by Servlet!', 'success');
+            setTimeout(function () {
+              window.location.href = 'dashboard.html';
+            }, 1000);
+          })
+          .catch(function(err) {
+            console.warn('[CLIENT-SERVER FLOW] Offline fallback save:', err);
+            DevLog.audio.chime();
+            DevLog.confetti.burst(80);
+            DevLog.interactions.showToast('Session saved locally! Redirecting…', 'success');
+            setTimeout(function () {
+              window.location.href = 'dashboard.html';
+            }, 900);
+          });
+        } else {
+          DevLog.interactions.showToast('Please fix the errors before saving.', 'error');
+        }
+      });
+    });
+  </script>
+
+  <!-- Mobile Native Bottom Navigation Bar -->
+  <nav class="mobile-nav-bar" id="mobileNavBar">
+    <a href="dashboard.html" class="mobile-nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      <span>Dashboard</span>
+    </a>
+    <a href="dashboard.html#practiceTimerWidget" class="mobile-nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <span>Timer</span>
+    </a>
+    <a href="logSession.html" class="mobile-nav-item highlight active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </a>
+    <a href="connectPlatforms.html" class="mobile-nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+      <span>Platforms</span>
+    </a>
+    <a href="../../database-viewer.html" target="_blank" class="mobile-nav-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+      <span>Live DB</span>
+    </a>
+  </nav>
+</body>
+</html>

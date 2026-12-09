@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DevLog — 4-Phase Practical Modules</title>
+  <meta name="description" content="Explore DevLog's 4 practical phases with interactive user inputs and dynamic outputs." />
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
+  <link rel="stylesheet" href="phase1/css/tokens.css" />
+  <link rel="stylesheet" href="phase1/css/base.css" />
+  <link rel="stylesheet" href="phase1/css/components.css" />
+  <link rel="stylesheet" href="phase1/css/pages.css" />
+  <style>
+    :root {
+      --accent: #786fff;
+      --green: #00ff88;
+      --gold: #f5b955;
+      --red: #ff4d6d;
+      --cyan: #00d4ff;
+    }
+    body { background: #080a0f; color: #e8eaf6; font-family: 'Inter', sans-serif; min-height: 100vh; }
+    .top-bar {
+      display: flex; align-items: center; justify-content: space-between; padding: 14px 32px;
+      background: rgba(10, 12, 20, 0.95); border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      position: sticky; top: 0; z-index: 100; backdrop-filter: blur(20px);
+    }
+    .top-brand { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; color: #fff; text-decoration: none; }
+    .top-nav { display: flex; gap: 10px; }
+    .top-nav a { padding: 6px 14px; border-radius: 8px; font-size: 13px; font-weight: 600; color: #9ba3c0; text-decoration: none; }
+    .top-nav a:hover, .top-nav a.active { color: #fff; background: rgba(255, 255, 255, 0.08); }
+    
+    .container { max-width: 1100px; margin: 0 auto; padding: 40px 24px; }
+    .page-title { font-size: 28px; font-weight: 800; color: #fff; margin-bottom: 8px; }
+    .page-subtitle { font-size: 14px; color: #9ba3c0; margin-bottom: 36px; }
+
+    .phase-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    @media (max-width: 800px) { .phase-grid { grid-template-columns: 1fr; } }
+
+    .phase-card {
+      background: rgba(15, 18, 28, 0.92); border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px; padding: 28px; display: flex; flex-direction: column; justify-content: space-between;
+      transition: all 0.25s ease;
+    }
+    .phase-card:hover { transform: translateY(-4px); border-color: rgba(120, 111, 255, 0.4); box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+    
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .phase-num { font-family: monospace; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 6px; }
+    .status-tag { font-size: 11px; font-weight: 700; color: #9ba3c0; }
+
+    .card-title { font-size: 18px; font-weight: 700; color: #fff; margin-bottom: 12px; }
+    .concept-list { list-style: none; padding: 0; margin: 0 0 24px 0; display: flex; flex-direction: column; gap: 10px; }
+    .concept-item { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; color: #cdd2e0; line-height: 1.4; }
+    .concept-bullet { width: 6px; height: 6px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; }
+
+    .btn-launch {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 12px 18px; border-radius: 8px; font-size: 13px; font-weight: 700;
+      color: #fff; text-decoration: none; transition: all 0.2s;
+    }
+    .btn-launch:hover { transform: translateY(-1px); }
+  </style>
+</head>
+<body>
+
+  <header class="top-bar">
+    <a href="index.html" class="top-brand">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:22px; height:22px; color:var(--green);">
+        <polyline points="4 17 10 11 4 5" /><line x1="12" y1="19" x2="20" y2="19" />
+      </svg>
+      DevLog
+    </a>
+    <nav class="top-nav">
+      <a href="index.html">Front Entry</a>
+      <a href="phase1/html/dashboard.html">Dashboard</a>
+      <a href="phase1/html/logSession.html">Phase 1: Input</a>
+      <a href="phase2/client-server-flow.html">Phase 2: Flow</a>
+      <a href="phase3/data-handling-flow.html">Phase 3: State</a>
+      <a href="phase4/data-processing-flow.html">Phase 4: Analytics</a>
+      <a href="phases.html" class="active">All Modules</a>
+      <a href="database-viewer.html" target="_blank" style="color:var(--cyan);">🗄️ Database ↗</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <h1 class="page-title">Application Phase Workspaces</h1>
+    <p class="page-subtitle">Each phase delivers interactive user inputs, live outputs, and end-to-end functionality across the full stack.</p>
+
+    <div class="phase-grid">
+      <!-- Phase 1 -->
+      <div class="phase-card">
+        <div>
+          <div class="card-header">
+            <span class="phase-num" style="background:rgba(91,184,255,0.18); color:var(--cyan);">PHASE 1</span>
+            <span class="status-tag">Interactive UI</span>
+          </div>
+          <h2 class="card-title">Basic Web Interface and Data Input</h2>
+          <ul class="concept-list">
+            <li class="concept-item">
+              <span class="concept-bullet" style="background:var(--cyan);"></span>
+              <span><strong>Data-Oriented Use-Case:</strong> Coding practice session tracking with multi-field forms and real-time preview display.</span>
+            </li>
+            <li class="concept-item">
+              <span class="concept-bullet" style="background:var(--cyan);"></span>
+              <span><strong>HTML &amp; Navigation:</strong> Semantic layout structure, dark-mode CSS tokens, and accessible page flow.</span>
+            </li>
+            <li class="concept-item">
+              <span class="concept-bullet" style="background:var(--cyan);"></span>
+              <span><strong>Form Design:</strong> Dropdowns, date picker, number inputs, dynamic tag chips, and notes textarea.</span>
+            </li>
+            <li class="concept-item">
+              <span class="concept-bullet" style="background:var(--cyan);"></span>
+              <span><strong>Client-Side Validation (JavaScript):</strong> Instant verification of non-future dates, positive durations, and difficulty sums.</span>
+            </li>
+          </ul>
+        </div>
+        <a href="phase1/html/logSession.html" class="btn-launch" style="background:var(--accent);">
+          Open Phase 1 Interactive Form →
+        </a>
+      </div>
+
+      <!-- Phase 2 -->
+      <div class="phase-card">
+        <div>
+          <div class="card-header">
+            <span class="phase-num" style="background:rgba(0,255,136,0.18); color:var(--green);">PHASE 2</span>
+            <span class="status-tag">Servlet Flow</span>
+          </div>
+          <h2 class="card-title">Client–Server Data Flow</h2>
+          <ul class="concept-list">
+            <li class="concept-item">
+              <span class="concept-bullet" style="background:var(--green);"></span>
+              <span><strong>HTTP Submissions:</strong> Form data dispatch using HTTP GET and POST methods with request payload inspection.</span>
+            </li>
+            <li class="concept-item">
+              <span class="concept-bullet" style="background:var(--green);"></span>
+              <span><strong>Servlet Processing:</strong> Java Servlets (`LogSessionServlet`, `ConnectPlatformServlet`) parsing parameters and executing server-side validation.</span>
+            </li>
+            <li class="concept-item">
+              <span class="concept-bullet" style="background:var(--green);"></span>
+              <span><strong>Dynamic Responses:</strong> Generating real-time JSON and HTML responses reflecting user input without page reloads.</span>
+            </li>
+            <li class="concept-item">
+              <span class="concept-bullet" style="background:var(--green);"></span>
+              <span><strong>Web Server Deployment:</strong> Live execution on port 8080 and Apache Tomcat 10 deployment.</span>
+            </li>
+          </ul>
+        </div>
+        <a href="phase2/client-server-flow.html" class="btn-launch" style="background:#20a760;">
+          Open Phase 2 Client-Server Console →
+        </a>
+      </div>
+
+      <!-- Phase 3 -->
+      <div class="phase-card">
+        <div>
+          <div class="card-header">
+            <span class="phase-num" style="background:rgba(245,185,85,0.18); color:var(--gold);">PHASE 3</span>
+            <span class="status-tag">State &amp; Session</span>
+          </div>
+          <h2 class="card-title">Data Handling and State Management</h2>
+          <ul class="concept-list">
+            <li class="concept-item">
+              <span class="concept-bullet" style="background:var(--gold);"></span>
+              <span><strong>Data Storage &amp; Management:</strong> Persistent relational SQLite database and in-memory `SessionManager`.</span>
+            </li>
+            <li class="concept-item">
+              <span class="concept-bullet" style="background:var(--gold);"></span>
+              <span><strong>Session Management:</strong> User interaction flow via `HttpSession` (Creation, active state, and invalidation/logout).</span>
+            </li>
+            <li class="concept-item">
+              <span class="concept-bullet" style="background:var(--gold);"></span>
+              <span><strong>Dynamic Display:</strong> Processed records presented dynamically to users upon login and state changes.</span>
+            </li>
+            <li class="concept-item">
+              <span class="concept-bullet" style="background:var(--gold);"></span>
+              <span><strong>Structured Output:</strong> Formatted responsive tables with platform badges, difficulty pills, and column sorting.</span>
+            </li>
+          </ul>
+        </div>
+        <a href="phase3/data-handling-flow.html" class="btn-launch" style="background:#d49b29;">
+          Open Phase 3 Session &amp; Data Viewer →
+        </a>
+      </div>
+
+      <!-- Phase 4 -->
+      <div class="phase-card">
+        <div>
+          <div class="card-header">
+            <span class="phase-num" style="background:rgba(255,77,109,0.18); color:var(--red);">PHASE 4</span>
+            <span class="status-tag">Analytics Engine</span>
+          </div>
+          <h2 class="card-title">Data Processing and Final Integration</h2>
+          <ul class="concept-list">
+            <li class="concept-item">
+              <span class="concept-bullet" style="background:var(--red);"></span>
+              <span><strong>Simple Data Operations:</strong> Multi-criteria filtering (Platform, Topic keyword, Difficulty, Date range) with dynamic match counting.</span>
+            </li>
+            <li class="concept-item">
+              <span class="concept-bullet" style="background:var(--red);"></span>
+              <span><strong>Aggregated Results:</strong> Live calculation of totals, averages per session, difficulty percentages, and active study streaks.</span>
+            </li>
+            <li class="concept-item">
+              <span class="concept-bullet" style="background:var(--red);"></span>
+              <span><strong>End-to-End Integration:</strong> Complete closed-loop lifecycle from form input to servlet processing and structured output view.</span>
+            </li>
+            <li class="concept-item">
+              <span class="concept-bullet" style="background:var(--red);"></span>
+              <span><strong>Final Testing &amp; Execution:</strong> 1-click automated system test suite verifying all server endpoints with pass/fail telemetry.</span>
+            </li>
+          </ul>
+        </div>
+        <a href="phase4/data-processing-flow.html" class="btn-launch" style="background:#d93856;">
+          Open Phase 4 Analytics &amp; Test Suite →
+        </a>
+      </div>
+    </div>
+  </main>
+
+</body>
+</html>

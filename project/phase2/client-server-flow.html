@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en" data-phase="2">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DevLog — Phase 2: Client-Server Data Flow</title>
+  <meta name="description" content="Phase 2 interactive demonstration of HTTP GET/POST form submission, Servlet request processing, and dynamic responses." />
+  <link rel="manifest" href="../assets/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="../assets/icon.svg" />
+  <link rel="apple-touch-icon" href="../assets/icon-192.png" />
+  <meta name="theme-color" content="#786fff" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../phase1/css/tokens.css" />
+  <link rel="stylesheet" href="../phase1/css/base.css" />
+  <link rel="stylesheet" href="../phase1/css/components.css" />
+  <link rel="stylesheet" href="../phase1/css/pages.css" />
+  <style>
+    :root {
+      --flow-green: #3dd68c;
+      --flow-green-soft: rgba(61, 214, 140, 0.12);
+      --flow-blue: #5bb8ff;
+      --flow-blue-soft: rgba(91, 184, 255, 0.12);
+      --flow-amber: #f5b955;
+      --flow-amber-soft: rgba(245, 185, 85, 0.12);
+      --flow-accent: #786fff;
+    }
+    body {
+      background: #080a0f;
+      color: #e8eaf6;
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      padding-bottom: 60px;
+    }
+    .flow-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 99px;
+      background: var(--flow-green-soft);
+      border: 1px solid rgba(61, 214, 140, 0.3);
+      color: var(--flow-green);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+    .flow-badge span {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--flow-green);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    /* Architecture Visual Pipeline */
+    .pipeline-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin: 28px 0 36px;
+      position: relative;
+    }
+    @media (max-width: 900px) {
+      .pipeline-grid { grid-template-columns: 1fr; }
+    }
+    .pipeline-step {
+      background: rgba(18, 22, 34, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 20px;
+      position: relative;
+      transition: all 0.25s ease;
+    }
+    .pipeline-step.active {
+      border-color: var(--flow-green);
+      box-shadow: 0 0 20px rgba(61, 214, 140, 0.2);
+    }
+    .step-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--flow-green);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .step-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+    .step-desc {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+    .step-tag {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 10.5px;
+      font-family: 'JetBrains Mono', monospace;
+      background: rgba(255,255,255,0.06);
+      color: var(--text-tertiary);
+    }
+
+    /* Testing Console Grid */
+    .console-layout {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 28px;
+      margin-top: 24px;
+    }
+    @media (max-width: 1000px) {
+      .console-layout { grid-template-columns: 1fr; }
+    }
+    .test-card {
+      background: rgba(15, 18, 28, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 24px;
+    }
+    .test-tabs {
+      display: flex;
+      gap: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding-bottom: 12px;
+      margin-bottom: 20px;
+      overflow-x: auto;
+    }
+    .test-tab {
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-secondary);
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .test-tab:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .test-tab.active {
+      background: var(--flow-green-soft);
+      border-color: rgba(61, 214, 140, 0.3);
+      color: var(--flow-green);
+    }
+    .method-badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 800;
+      font-family: 'JetBrains Mono', monospace;
+      margin-right: 6px;
+    }
+    .badge-post { background: rgba(61, 214, 140, 0.2); color: var(--flow-green); }
+    .badge-get  { background: rgba(91, 184, 255, 0.2); color: var(--flow-blue); }
+
+    /* Live Telemetry Display */
+    .telemetry-box {
+      background: #0b0d13;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .telemetry-header {
+      background: #12151f;
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .telemetry-title {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--flow-green);
+      box-shadow: 0 0 8px var(--flow-green);
+    }
+    .telemetry-body {
+      padding: 16px;
+      max-height: 480px;
+      overflow-y: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+    .log-entry {
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.07);
+    }
+    .log-tag {
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 10px;
+      letter-spacing: 0.5px;
+    }
+    .tag-req { color: var(--flow-blue); }
+    .tag-srv { color: var(--flow-amber); }
+    .tag-res { color: var(--flow-green); }
+    .tag-err { color: #f06d6d; }
+    .code-json {
+      background: rgba(0, 0, 0, 0.3);
+      padding: 8px 12px;
+      border-radius: 6px;
+      margin-top: 6px;
+      white-space: pre-wrap;
+      word-break: break-all;
+      color: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header class="app-header">
+    <a href="../index.html" class="app-logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="4 17 10 11 4 5" /><line x1="12" y1="19" x2="20" y2="19" />
+      </svg>
+      DevLog
+    </a>
+    <nav class="app-nav">
+      <a href="../index.html" class="app-nav-link">Front Entry</a>
+      <a href="../phase1/html/logSession.html" class="app-nav-link">Phase 1: Input</a>
+      <a href="client-server-flow.html" class="app-nav-link active">Phase 2: Flow</a>
+      <a href="../phase3/data-handling-flow.html" class="app-nav-link">Phase 3: State</a>
+      <a href="../phase4/data-processing-flow.html" class="app-nav-link">Phase 4: Analytics</a>
+      <a href="../database-viewer.html" target="_blank" class="app-nav-link" style="color:#00d4ff; font-weight:600;">🗄️ Live DB ↗</a>
+    </nav>
+  </header>
+
+  <main class="app-main">
+    <div class="flow-badge">
+      <span></span> Phase 2 · Client-Server Data Flow
+    </div>
+    <h1 class="page-title">Client-Server Data Flow Explorer</h1>
+    <p class="page-subtitle">
+      Inspect every phase of the client-to-server lifecycle: HTML form submission via HTTP (GET/POST),
+      Servlet request processing with server-side validation, JDBC persistence, external API sync, and dynamic responses.
+    </p>
+
+    <!-- Visual Architecture Flow Pipeline -->
+    <div class="pipeline-grid" id="pipelineGrid">
+      <div class="pipeline-step" id="pipeClient">
+        <div class="step-num">Step 01 · Client</div>
+        <div class="step-title">Browser &amp; HTML Form</div>
+        <div class="step-desc">User fills form data in HTML page. Client-side JS validates input before packaging into HTTP payload.</div>
+        <div class="step-tag">HTML5 / JS / jQuery</div>
+      </div>
+
+      <div class="pipeline-step" id="pipeHttp">
+        <div class="step-num">Step 02 · Transport</div>
+        <div class="step-title">HTTP Request (GET/POST)</div>
+        <div class="step-desc">Browser sends HTTP Request over port 8080 (URL-encoded or JSON) with headers and parameters.</div>
+        <div class="step-tag">HTTP/1.1 / TCP Port 8080</div>
+      </div>
+
+      <div class="pipeline-step" id="pipeServlet">
+        <div class="step-num">Step 03 · Server &amp; Servlet</div>
+        <div class="step-title">Servlet Request Processing</div>
+        <div class="step-desc">Web Server dispatches request to Servlet. Servlet reads parameters, re-validates, and invokes DAO / API services.</div>
+        <div class="step-tag">Java Servlets / JDBC / DAO</div>
+      </div>
+
+      <div class="pipeline-step" id="pipeResponse">
+        <div class="step-num">Step 04 · Dynamic Response</div>
+        <div class="step-title">Dynamic Server Response</div>
+        <div class="step-desc">Servlet generates dynamic response (JSON/HTML/302 Redirect). Client receives and updates UI live without reload.</div>
+        <div class="step-tag">HttpServletResponse / Dynamic UI</div>
+      </div>
+    </div>
+
+    <!-- Interactive Testing Workbench -->
+    <div class="console-layout">
+      <!-- Left: Interactive Form Submitter -->
+      <div class="test-card">
+        <h2 style="font-size: 18px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between;">
+          <span>Submit Request to Servlets</span>
+          <span style="font-size: 12px; color: var(--text-tertiary); font-weight: normal;">Live Web Server (Port 8080)</span>
+        </h2>
+
+        <div class="test-tabs">
+          <button class="test-tab active" data-tab="logSession">
+            <span class="method-badge badge-post">POST</span> LogSessionServlet
+          </button>
+          <button class="test-tab" data-tab="connectPlatform">
+            <span class="method-badge badge-post">POST</span> ConnectPlatformServlet
+          </button>
+          <button class="test-tab" data-tab="stats">
+            <span class="method-badge badge-get">GET</span> StatsServlet
+          </button>
+          <button class="test-tab" data-tab="validationError">
+            <span class="method-badge badge-post">TEST</span> Server Validation Error
+          </button>
+        </div>
+
+        <!-- Form 1: LogSessionServlet -->
+        <form id="formLogSession" class="flow-test-form">
+          <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 14px;">
+            Target Servlet: <code>/LogSessionServlet</code> (submits form data using HTTP POST, executes server-side validation &amp; DB save).
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label class="field-label">Source</label>
+              <select class="select" name="source" id="s_source">
+                <option value="leetcode">LeetCode</option>
+                <option value="hackerrank">HackerRank</option>
+                <option value="personal">Personal Project</option>
+                <option value="coursework">Coursework</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label">Date (YYYY-MM-DD)</label>
+              <input class="input" type="date" name="sessionDate" id="s_date" />
+            </div>
+          </div>
+          <div class="form-row" style="margin-top: 10px;">
+            <div class="field">
+              <label class="field-label">Minutes Spent</label>
+              <input class="input" type="number" name="minutes" id="s_minutes" value="45" min="0" max="1440" />
+            </div>
+            <div class="field">
+              <label class="field-label">Problems Solved</label>
+              <input class="input" type="number" name="problemsSolved" id="s_problems" value="3" min="0" />
+            </div>
+          </div>
+          <div class="field" style="margin-top: 10px;">
+            <label class="field-label">Topic Tags</label>
+            <input class="input" type="text" name="topicTags" id="s_topic" value="graphs, bfs, dfs" />
+          </div>
+          <button type="submit" class="btn btn-primary btn-block" style="margin-top: 18px;">
+            Send HTTP POST to LogSessionServlet →
+          </button>
+        </form>
+
+        <!-- Form 2: ConnectPlatformServlet -->
+        <form id="formConnectPlatform" class="flow-test-form" style="display: none;">
+          <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 14px;">
+            Target Servlet: <code>/ConnectPlatformServlet</code> (triggers server-side external API sync via HttpURLConnection &amp; returns dynamic JSON).
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label class="field-label">Platform</label>
+              <select class="select" name="platform" id="c_platform">
+                <option value="leetcode">LeetCode (GraphQL API)</option>
+                <option value="hackerrank">HackerRank (Public Profile)</option>
+                <option value="personal">Personal Project</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label">Platform Handle (Username)</label>
+              <input class="input" type="text" name="handle" id="c_handle" value="neetcode" />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block" style="margin-top: 18px;">
+            Send HTTP POST to ConnectPlatformServlet →
+          </button>
+        </form>
+
+        <!-- Form 3: StatsServlet (GET) -->
+        <div id="formStats" class="flow-test-form" style="display: none;">
+          <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 14px;">
+            Target Servlet: <code>/StatsServlet</code> (submits HTTP GET with query parameters, Servlet computes totals &amp; topic averages dynamically).
+          </div>
+          <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 16px;">
+            This demonstrates HTTP GET dynamic queries: calculating total study hours, problems solved, current streak, and difficulty percentages.
+          </p>
+          <button id="btnFetchStats" class="btn btn-primary btn-block">
+            Send HTTP GET to StatsServlet →
+          </button>
+        </div>
+
+        <!-- Form 4: Validation Error Trigger -->
+        <div id="formValidationError" class="flow-test-form" style="display: none;">
+          <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 14px;">
+            Testing <strong>Server-Side Re-Validation</strong>: Demonstrates how the Servlet rejects tampered or illegal data and dynamically returns error diagnostics.
+          </div>
+          <p style="font-size: 13px; color: #f06d6d; margin-bottom: 16px; background: rgba(240,109,109,0.1); padding: 12px; border-radius: 8px;">
+            Submitting: Future Date (2099-01-01), Negative Minutes (-120), and Zero Problems. Watch the Servlet catch and reject this on the server!
+          </p>
+          <button id="btnTriggerError" class="btn btn-secondary btn-block" style="border-color: #f06d6d; color: #f06d6d;">
+            Submit Invalid Data to LogSessionServlet →
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: Real-Time Client-Server Flow Telemetry Inspector -->
+      <div class="telemetry-box">
+        <div class="telemetry-header">
+          <div class="telemetry-title">
+            <span class="live-dot"></span> Live Client-Server Data Flow Inspector
+          </div>
+          <button id="btnClearLogs" class="btn btn-ghost btn-sm" style="padding: 4px 10px; font-size: 11px;">Clear Logs</button>
+        </div>
+        <div class="telemetry-body" id="telemetryStream">
+          <div class="log-entry" style="color: var(--text-tertiary);">
+            Ready. Click any action on the left to observe the client-server data flow in real time.
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script>
+    $(function () {
+      // Set default date to today
+      $('#s_date').val(new Date().toISOString().split('T')[0]);
+
+      // Tab switching
+      $('.test-tab').on('click', function () {
+        var tab = $(this).data('tab');
+        $('.test-tab').removeClass('active');
+        $(this).addClass('active');
+
+        $('.flow-test-form').hide();
+        if (tab === 'logSession') $('#formLogSession').show();
+        else if (tab === 'connectPlatform') $('#formConnectPlatform').show();
+        else if (tab === 'stats') $('#formStats').show();
+        else if (tab === 'validationError') $('#formValidationError').show();
+      });
+
+      function animatePipeline(step) {
+        $('.pipeline-step').removeClass('active');
+        if (step >= 1) $('#pipeClient').addClass('active');
+        if (step >= 2) $('#pipeHttp').addClass('active');
+        if (step >= 3) $('#pipeServlet').addClass('active');
+        if (step >= 4) $('#pipeResponse').addClass('active');
+      }
+
+      function logStream(tag, text, json) {
+        var time = new Date().toLocaleTimeString();
+        var $el = $('<div class="log-entry" />');
+        var tagClass = 'tag-srv';
+        if (tag === 'REQUEST') tagClass = 'tag-req';
+        else if (tag === 'RESPONSE') tagClass = 'tag-res';
+        else if (tag === 'ERROR') tagClass = 'tag-err';
+
+        var html = '<div style="margin-bottom: 2px;">' +
+                   '<span style="color:#555; margin-right:8px;">[' + time + ']</span>' +
+                   '<span class="log-tag ' + tagClass + '">' + tag + '</span> ' +
+                   '<span>' + text + '</span></div>';
+
+        if (json) {
+          html += '<div class="code-json">' + JSON.stringify(json, null, 2) + '</div>';
+        }
+        $el.html(html);
+        $('#telemetryStream').prepend($el);
+      }
+
+      $('#btnClearLogs').on('click', function () {
+        $('#telemetryStream').empty().append('<div class="log-entry" style="color:var(--text-tertiary)">Logs cleared. Ready.</div>');
+        $('.pipeline-step').removeClass('active');
+      });
+
+      var API_BASE = (window.location.pathname.indexOf('/devlog') !== -1) ? '/devlog' : '';
+
+      // ---- 1. Test POST /LogSessionServlet ----
+      $('#formLogSession').on('submit', function (e) {
+        e.preventDefault();
+        animatePipeline(1);
+
+        var payload = {
+          source: $('#s_source').val(),
+          sessionDate: $('#s_date').val(),
+          minutes: parseInt($('#s_minutes').val(), 10),
+          problemsSolved: parseInt($('#s_problems').val(), 10),
+          topicTags: $('#s_topic').val(),
+          easyCount: 1, mediumCount: 1, hardCount: 1
+        };
+
+        logStream('REQUEST', 'Client packaging HTTP POST to /LogSessionServlet', payload);
+        setTimeout(function () { animatePipeline(2); }, 150);
+
+        var startTime = performance.now();
+        fetch(API_BASE + '/LogSessionServlet', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        })
+        .then(function (res) {
+          animatePipeline(3);
+          logStream('SERVER', 'Servlet processing request & executing DB INSERT...', { status: res.status });
+          return res.json();
+        })
+        .then(function (data) {
+          var latency = Math.round(performance.now() - startTime);
+          animatePipeline(4);
+          logStream('RESPONSE', 'HTTP ' + (data.success ? '200 OK' : '400') + ' Dynamic response received in ' + latency + 'ms', data);
+        })
+        .catch(function (err) {
+          logStream('ERROR', 'Network or Servlet exception', { error: err.message });
+        });
+      });
+
+      // ---- 2. Test POST /ConnectPlatformServlet ----
+      $('#formConnectPlatform').on('submit', function (e) {
+        e.preventDefault();
+        animatePipeline(1);
+
+        var payload = {
+          platform: $('#c_platform').val(),
+          handle: $('#c_handle').val()
+        };
+
+        logStream('REQUEST', 'Client packaging HTTP POST to /ConnectPlatformServlet', payload);
+        setTimeout(function () { animatePipeline(2); }, 150);
+
+        var startTime = performance.now();
+        fetch(API_BASE + '/ConnectPlatformServlet', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        })
+        .then(function (res) {
+          animatePipeline(3);
+          logStream('SERVER', 'Servlet contacting External API (' + payload.platform + ') via HttpURLConnection...', { status: res.status });
+          return res.json();
+        })
+        .then(function (data) {
+          var latency = Math.round(performance.now() - startTime);
+          animatePipeline(4);
+          logStream('RESPONSE', 'HTTP 200 OK Dynamic JSON stats received in ' + latency + 'ms', data);
+        })
+        .catch(function (err) {
+          logStream('ERROR', 'External API / Servlet error', { error: err.message });
+        });
+      });
+
+      // ---- 3. Test GET /StatsServlet ----
+      $('#btnFetchStats').on('click', function () {
+        animatePipeline(1);
+        logStream('REQUEST', 'Client issuing HTTP GET to /StatsServlet?timestamp=' + Date.now());
+        setTimeout(function () { animatePipeline(2); }, 150);
+
+        var startTime = performance.now();
+        fetch(API_BASE + '/StatsServlet')
+        .then(function (res) {
+          animatePipeline(3);
+          logStream('SERVER', 'Servlet computing totals, streak, & topic averages from DB...', { status: res.status });
+          return res.json();
+        })
+        .then(function (data) {
+          var latency = Math.round(performance.now() - startTime);
+          animatePipeline(4);
+          logStream('RESPONSE', 'HTTP 200 OK Dynamic Aggregation JSON received in ' + latency + 'ms', data);
+        })
+        .catch(function (err) {
+          logStream('ERROR', 'Servlet error', { error: err.message });
+        });
+      });
+
+      // ---- 4. Test Server-Side Re-Validation Error ----
+      $('#btnTriggerError').on('click', function () {
+        animatePipeline(1);
+        var badPayload = {
+          source: 'invalid_source_test',
+          sessionDate: '2099-12-31', // Future date!
+          minutes: -99,              // Negative minutes!
+          problemsSolved: 0
+        };
+
+        logStream('REQUEST', 'Submitting deliberately invalid data to test server validation', badPayload);
+        setTimeout(function () { animatePipeline(2); }, 150);
+
+        fetch(API_BASE + '/LogSessionServlet', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(badPayload)
+        })
+        .then(function (res) {
+          animatePipeline(3);
+          logStream('SERVER', 'Servlet intercepted invalid parameters! Generating dynamic 400 rejection', { status: res.status });
+          return res.json();
+        })
+        .then(function (data) {
+          animatePipeline(4);
+          logStream('RESPONSE', 'Server-side validation dynamic response received', data);
+        })
+        .catch(function (err) {
+          logStream('ERROR', 'Error occurred', { error: err.message });
+        });
+      });
+    });
+  </script>
+</body>
+</html>
